@@ -4,6 +4,9 @@ Dates are in Colombia time.
 
 ## 2026-12-25
 
+- Added measuring with the camera: aim at each end of an object and tap, with no calibration
+- Finished lengths stay fixed when the phone moves, and are marked if the phone loses its bearings
+- Renamed the guided test to "Measure by touching with the phone"
 - Fixed updates that could mix new and old files, which showed missing texts and a button that did nothing
 - Redesigned the guided test as two short tests, with a picture, one instruction and a live status for each step
 - Relaxed the angle at which the phone has to be held in the guided test

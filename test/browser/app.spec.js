@@ -13,7 +13,24 @@ const sendSensors = (page, angles) =>
   }, angles);
 
 // Stands in for ARCore: the camera looks along the WebXR -z axis and backs away 2 m.
+// The camera measuring tool reads `xrSurface` and `xrDetail`, the places where the line of sight meets a flat
+// surface or a single detail. `xrDrift` moves the anchor with that number, as if tracking had corrected itself.
 const fakeWebXR = () => {
+  window.XRRigidTransform = class {
+    constructor(position) {
+      this.position = position;
+    }
+  };
+  const at = ([x, y, z]) => ({ transform: { position: { x, y, z } } });
+  let anchors = 0;
+  const frame = {
+    getHitTestResults: (type) => {
+      const place = type === 'plane' ? window.xrSurface : window.xrDetail;
+      return place ? [{ getPose: () => at(place) }] : [];
+    },
+    createAnchor: async ({ position: { x, y, z } }) => ({ anchorSpace: { number: anchors++, place: [x, y, z] } }),
+    getPose: ({ number, place }) => at(place.map((v, i) => v + (window.xrDrift?.[number]?.[i] ?? 0))),
+  };
   window.XRWebGLLayer = class {
     framebuffer = null;
   };
@@ -22,7 +39,11 @@ const fakeWebXR = () => {
     async updateRenderState(state) {
       this.renderState = state;
     }
-    async requestReferenceSpace() {
+    async requestHitTestSource({ entityTypes }) {
+      return entityTypes[0];
+    }
+    async requestReferenceSpace(type) {
+      if (type === 'viewer') return {};
       return (window.xrSpace = new EventTarget());
     }
     requestAnimationFrame(callback) {
@@ -35,7 +56,7 @@ const fakeWebXR = () => {
         const inverse = { matrix: [turn, 0, 0, 0, 0, turn, 0, 0, 0, 0, 1, 0, -x * turn, -y * turn, -this.z, 1] };
         const projectionMatrix = [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0];
         const views = [{ projectionMatrix, transform: { matrix, inverse } }];
-        callback(0, { getViewerPose: () => ({ emulatedPosition: !!window.xrLost, views }) });
+        callback(0, { ...frame, getViewerPose: () => ({ emulatedPosition: !!window.xrLost, views }) });
       }, 16);
     }
     async end() {
@@ -96,6 +117,123 @@ test('tracked AR measures movement in compass directions', async ({ page }) => {
   await expect(page.locator('#ar')).toBeHidden();
   await page.click('#open-ar');
   await expect(page.locator('#ar')).toBeVisible();
+});
+
+test.describe('measuring with the camera', () => {
+  const open = async (page) => {
+    await page.addInitScript(fakeWebXR);
+    await page.goto('/');
+    await page.evaluate(() => (window.xrPosition = [0, 1, 0]));
+    await page.click('#open-aim');
+  };
+  const look = (page, surface) => page.evaluate((p) => (window.xrSurface = p), surface);
+  const hint = (page) => page.locator('#aim-hint');
+  const value = (page) => page.locator('#aim-value');
+  const add = async (page, surface) => {
+    await look(page, surface);
+    await expect(value(page)).not.toHaveText('–');
+    await page.click('#aim-add');
+  };
+
+  test('measures between two points without starting the sensors', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.hud')).toBeHidden();
+    await expect(hint(page)).toContainText('not recognised yet');
+    await look(page, [0, 0, -1]);
+    await expect(hint(page)).toContainText('on one end');
+    await page.click('#aim-add');
+    await expect(hint(page)).toContainText('on the other end');
+    await look(page, [0.3, 0, -1.4]);
+    await expect(value(page)).toHaveText('50 cm'); // live
+    await page.click('#aim-add');
+    await expect(hint(page)).toContainText('Done');
+    await look(page, [2, 0, -2]);
+    await page.evaluate(() => (window.xrPosition = [1, 1, 0]));
+    await page.waitForTimeout(100);
+    await expect(value(page)).toHaveText('50 cm');
+    await page.click('#close-ar');
+    await expect(page.locator('#ar')).toBeHidden();
+    await page.click('#start');
+    await page.click('#open-ar');
+    await expect(page.locator('.hud')).toBeVisible();
+    await expect(page.locator('#aim-panel')).toBeHidden();
+    await expect(page.locator('#close-ar')).toHaveText('Close AR');
+  });
+
+  test('keeps a finished length and marks it when the phone loses its bearings', async ({ page }) => {
+    await open(page);
+    await look(page, [0, 0, -1]);
+    await page.click('#aim-add');
+    await expect(hint(page)).toContainText('on the other end');
+    await add(page, [0.12, 0, -1]);
+    await expect(hint(page)).toContainText('Done');
+    await page.evaluate(() => (window.xrDrift = { 1: [0.01, 0, 0] }));
+    await page.waitForTimeout(100);
+    await expect(hint(page)).toContainText('Done');
+    await page.evaluate(() => (window.xrDrift = { 1: [0.03, 0, 0] }));
+    await expect(hint(page)).toContainText('lost its bearings');
+    await expect(value(page)).toHaveText('12 cm');
+  });
+
+  test('undoes points one by one, and undoes clearing', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#aim-undo')).toBeDisabled();
+    await look(page, [0, 0, -1]);
+    await page.click('#aim-add');
+    await expect(hint(page)).toContainText('on the other end');
+    await add(page, [1.5, 0, -1]);
+    await expect(hint(page)).toContainText('Done');
+    await page.click('#aim-clear');
+    await expect(value(page)).toBeHidden();
+    await page.click('#aim-undo');
+    await expect(value(page)).toHaveText('1.50 m');
+    await page.click('#aim-undo');
+    await expect(hint(page)).toContainText('on the other end');
+    await page.click('#aim-undo');
+    await expect(hint(page)).toContainText('on one end');
+    await expect(page.locator('#aim-undo')).toBeDisabled();
+  });
+
+  test('waits for a steady hand and explains when a point was not set', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      let side = 1;
+      window.shake = setInterval(() => (window.xrSurface = [(side = -side) * 0.1, 0, -1]), 5);
+    });
+    await expect(hint(page)).toContainText('on one end');
+    await page.click('#aim-add');
+    await expect(hint(page)).toHaveText('Keep the phone still.');
+    await expect(hint(page)).toContainText('was not set');
+    await page.evaluate(() => clearInterval(window.shake));
+    await page.click('#aim-add');
+    await expect(hint(page)).toContainText('on the other end');
+  });
+
+  test('says what to do about tracking and distance', async ({ page }) => {
+    await open(page);
+    await look(page, [0, 0.9, -0.1]);
+    await expect(hint(page)).toContainText('very close');
+    await look(page, [0, 0, -6]);
+    await expect(hint(page)).toContainText('far away');
+    // A detail in front of the surface is what the camera really sees.
+    await page.evaluate(() => (window.xrDetail = [0, 0.5, -1.5]));
+    await expect(hint(page)).toContainText('on one end');
+    await page.evaluate(() => (window.xrLost = true));
+    await expect(hint(page)).toContainText('side to side');
+  });
+
+  test('explains a failed start and an unsupported browser', async ({ page, context }) => {
+    await page.addInitScript(fakeWebXR);
+    await page.addInitScript(() => (window.xrFails = true));
+    await page.goto('/');
+    await page.click('#open-aim');
+    await expect(page.locator('#ar')).toBeHidden();
+    await expect(page.locator('#aim-note')).toContainText('could not open');
+    const other = await context.newPage();
+    await other.goto('/');
+    await expect(other.locator('#aim-note')).toContainText('cannot measure');
+    await expect(other.locator('#open-aim')).toBeHidden();
+  });
 });
 
 test('tape measure gives the straight line between two taps', async ({ page }) => {

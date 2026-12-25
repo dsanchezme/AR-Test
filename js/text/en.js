@@ -90,6 +90,26 @@ export default {
   movedUp: '{distance} up',
   movedDown: '{distance} down',
 
+  aimOpen: 'Measure with the camera',
+  aimIntro: 'Aim at one end of an object, then at the other. It needs no calibration.',
+  aimUnsupported:
+    'This browser cannot measure with the camera. Open the page in Chrome on an Android phone that supports ARCore.',
+  aimNotStarted:
+    'Measuring could not open. Allow the camera for this site, check that Google Play Services for AR is installed, and try again.',
+  aimSearching: 'Move the phone slowly from side to side so it can recognise the place.',
+  aimNoSurface: 'That surface is not recognised yet. Move slowly around it, in good light.',
+  aimTooClose: 'You are very close. Move back a little.',
+  aimTooFar: 'You are far away, so the result will be less exact. Move closer if you can.',
+  aimStart: 'Put the dot in the circle on one end and tap +.',
+  aimEnd: 'Put the dot in the circle on the other end and tap +.',
+  aimHold: 'Keep the phone still.',
+  aimFailed: 'The point was not set. Aim again, keep the phone still and tap +.',
+  aimDone: 'Done. Tap + to measure something else.',
+  aimDrifted: 'The phone lost its bearings. Repeat the measurements marked with “?”.',
+  aimUndo: 'Undo',
+  aimAdd: 'Set point',
+  aimClear: 'Clear all',
+
   measureStart: 'Set start',
   measureEnd: 'Set end',
   measureAgain: 'Measure again',
@@ -137,7 +157,7 @@ export default {
   lensCancel: 'Cancel',
   lensContinue: 'Enter the sizes',
 
-  guideTitle: 'Guided test',
+  guideTitle: 'Measure by touching with the phone',
   guideObjectTitle: 'Measure an object',
   guideObjectIntro: 'Any straight object will do, such as a table or a door. It takes 2 steps.',
   guideObjectOpen: 'Start measuring',

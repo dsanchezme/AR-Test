@@ -8,6 +8,7 @@ The page is plain HTML, CSS and JavaScript modules. The browser loads the files 
 | `js/sensors.js`  | Asks for permission, reads the sensors, keeps the latest values     |
 | `js/readings.js` | Shows those values on the main page                                 |
 | `js/ar.js`       | The AR view                                                         |
+| `js/aim.js`      | Measuring by aiming the camera                                      |
 | `js/measure.js`  | The tape measure in the AR view                                     |
 | `js/phone.js`    | The phone size form, saved in `localStorage`                        |
 | `js/lens.js`     | The guided search for the main camera                               |
@@ -28,6 +29,7 @@ Readings flow one way. `sensors.js` updates `state` and calls back, `readings.js
 | Compass heading and tilt on iPhone          | `deviceorientation`, lined up with `webkitCompassHeading` |
 | Acceleration and rotation rate              | `devicemotion`                                            |
 | Movement in metres                          | WebXR `immersive-ar`                                      |
+| Where the camera is aiming                  | WebXR hit test, with anchors to hold each point           |
 
 ## Languages
 
@@ -44,6 +46,24 @@ All directions use one set of world axes: east, north, up. The three orientation
 Which way is a phone "facing"? Lying flat, it is where the top edge points. Held upright, it is where the rear camera points. Adding those two directions gives a heading that changes smoothly from one case to the other.
 
 Raw compass readings shake, so each new reading moves the shown axes a quarter of the way toward it.
+
+## Measuring with the camera
+
+ARCore builds a map of the surfaces around the phone, in metres. On every frame, `js/aim.js` asks where the camera's line of sight meets one. The phone's own size does not matter, so there is nothing to calibrate.
+
+| Problem                                              | What the app does                                                                                                                               |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hands shake                                          | A point is the median of the last 0.4 seconds. It is only set while those readings agree to within 1.5% of the distance, and at least 5 mm      |
+| ARCore corrects its map, so points slide off objects | Each point is tied to an anchor, which ARCore moves along with its map                                                                          |
+| Those corrections would change finished lengths      | The length is stored when the second point is set and never recalculated                                                                        |
+| A stored length could hide a real tracking error     | If the anchors no longer match the stored length, by more than 5% and at least 1.5 cm, the length gets a **?**                                  |
+| Chrome extends the farthest surface without limit    | Single recognised details are read too. One that is over 7% nearer than the surface wins, for example on a wall with recognised floor behind it |
+
+These limits are estimates, not yet tuned on a real phone. The distance readings come from surface detection only, because Google's device list does not show the depth feature for the Galaxy A22 the app is tested on.
+
+An object lying on a table often counts as part of the table. Its top is then nearer than the app thinks, so it measures slightly too long: about 4% for a 2 cm thick book seen from 50 cm.
+
+A tool such as this one is an object that `runTrackedAR` in `js/ar.js` calls on every frame. It has `update` and `restart`, and either `draw`, or the `start`, `end` and `finished` that the tape measure uses.
 
 ## Tape measure
 

@@ -40,7 +40,7 @@ main {
   padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(2rem, env(safe-area-inset-bottom));
 }
 #intro {
-  min-height: 80svh;
+  min-height: 60svh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -219,7 +219,8 @@ small {
   gap: 0.75rem;
   justify-items: center;
 }
-#measure-panel {
+#measure-panel,
+.aim-text {
   width: 100%;
   display: grid;
   gap: 0.25rem;
@@ -228,7 +229,7 @@ small {
   background: rgb(8 20 18 / 0.88);
   text-align: center;
 }
-#measure-value {
+:is(#measure-value, #aim-value) {
   font-size: 3rem;
   line-height: 1.1;
 }
@@ -244,6 +245,49 @@ small {
   padding: 0 1.5rem;
   background: #fff;
   color: #14211f;
+}
+
+/* The text is at the top and the buttons at the bottom, so the middle of the camera picture stays clear. */
+#aim-panel {
+  width: 100%;
+}
+.aim-text {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  left: 1rem;
+  width: auto;
+  right: 1rem;
+}
+#aim-hint {
+  min-height: 2.7em; /* keeps the buttons still when the text changes length */
+  display: grid;
+  place-content: center;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+.aim-buttons {
+  display: grid;
+  grid-template-columns: 1fr 5rem 1fr;
+  gap: 0.75rem;
+  align-items: center;
+}
+.aim-buttons button {
+  background: rgb(8 20 18 / 0.88);
+  color: #fff;
+}
+.aim-buttons button:disabled {
+  color: rgb(255 255 255 / 0.5);
+}
+#aim-add[aria-disabled='true'] {
+  opacity: 0.6;
+}
+#aim-add {
+  height: 5rem;
+  border-radius: 50%;
+  background: #ffd23f;
+  color: #14211f;
+  font-size: 2.75rem;
+  line-height: 1;
 }
 
 #phone summary,
@@ -395,7 +439,7 @@ small {
 .primary:disabled {
   opacity: 0.5;
 }
-#ar.guided .hud {
+#ar:is(.guided, .plain) .hud {
   display: none;
 }
 #ar:not(.guided) :is(#guide-picture, #measure-status),

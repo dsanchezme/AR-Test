@@ -7,6 +7,7 @@ A small web page that shows where your phone is and which way it is facing.
 - **Position:** latitude, longitude, accuracy, altitude, speed and direction of travel, from GPS
 - **Orientation:** compass heading, tilt, and how the phone is held
 - **Motion:** acceleration and rotation rate
+- **Measuring:** aim the camera at both ends of an object and read its length, on Android phones with ARCore. It needs no calibration.
 - **AR view:** compass directions drawn over the camera. On Android phones with ARCore, Chrome also draws your path on the floor and can measure distances.
 
 ## Use it
@@ -21,18 +22,33 @@ The app is in English and Spanish. It starts in your browser's language, and the
 
 ## What works where
 
-| Feature                     | Android, Chrome       | iPhone, Safari | Computer           |
-| --------------------------- | --------------------- | -------------- | ------------------ |
-| Position                    | Yes                   | Yes            | Approximate        |
-| Compass, tilt and motion    | Yes                   | Yes            | Usually no sensors |
-| Compass over the camera     | Yes                   | Yes            | No compass to show |
-| Path and distance measuring | On phones with ARCore | No             | No                 |
+| Feature                  | Android, Chrome       | iPhone, Safari | Computer           |
+| ------------------------ | --------------------- | -------------- | ------------------ |
+| Position                 | Yes                   | Yes            | Approximate        |
+| Compass, tilt and motion | Yes                   | Yes            | Usually no sensors |
+| Compass over the camera  | Yes                   | Yes            | No compass to show |
+| Measuring and path in AR | On phones with ARCore | No             | No                 |
 
 This table follows from the browser features the page uses. Only simulated devices have been tested so far.
 
-## Measure a distance
+## Measure with the camera
 
-This needs Chrome on an Android phone with ARCore.
+This needs Chrome on an Android phone with ARCore. It does not need the sensors or your location.
+
+1. Tap **Measure with the camera** at the top of the page.
+2. Move the phone slowly from side to side until the circle turns yellow. That means it is on a surface the phone recognises.
+3. Put the dot on one end of the object and tap **+**. The ring gets thicker when the phone is steady.
+4. Put the dot on the other end and tap **+**. The length stays on the screen.
+
+Tap **+** again to measure something else. **Undo** takes back the last step, including **Clear all**.
+
+For the best result, stay between about 40 cm and 2 m away and use good light. Plain, shiny or transparent surfaces are hard for the phone to recognise. If the edge of an object is far from anything behind it, aim just inside the edge.
+
+A finished length never changes when you move the phone. If the phone loses its bearings, the affected lengths get a **?**, and you should measure those again.
+
+## Measure by touching
+
+This was the first way to measure. It also needs Chrome on an Android phone with ARCore, and it uses the size of your phone.
 
 1. Tap **Open AR view** and move the phone slowly until **Set start** lights up.
 2. Choose which side of the phone will touch the object. That side lights up in yellow.
@@ -47,7 +63,7 @@ The phone tracks its camera, so the page needs to know how far each side is from
 
 If the phone has several lenses, tap **Find the main camera** there first. Point the phone at something with plenty of detail and cover one lens at a time with a fingertip. The phone vibrates when you cover the right one, then asks you to cover it again to confirm. Measure from the centre of that lens.
 
-**Guided test**, below the size form, offers two short tests with a picture for each step. **Measure an object** needs nothing else. **Check the phone's sizes** needs the corner of a table and suggests a better C and D if they are off.
+**Measure by touching with the phone**, below the size form, offers two short tests with a picture for each step. **Measure an object** needs nothing else. **Check the phone's sizes** needs the corner of a table and suggests a better C and D if they are off.
 
 To check them by hand:
 
@@ -81,6 +97,8 @@ Phones only share location, sensors and camera with pages opened over HTTPS, so 
 | The heading is wrong or jumps     | Move away from metal and magnets, and move the phone in a figure of eight                      |
 | "Finding position" stays in AR    | Move slowly in good light and point at a surface with some texture                             |
 | No **Set start** button in AR     | The browser or phone does not support tracked AR. Try Chrome, with Google Play Services for AR |
+| The circle stays dashed           | Move slowly around the object in good light, or aim at a part with more detail                 |
+| A length has a **?**              | The phone lost its bearings after you measured. Undo or clear, and measure again               |
 
 ## Good to know
 

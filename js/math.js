@@ -103,3 +103,35 @@ export function cameraCorrection(phone, upright, turnedSide) {
     cameraTop: Math.round(phone.cameraTop - dot(mistake, upright.up)),
   };
 }
+
+const median = (values) => {
+  const sorted = values.toSorted((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+
+const MIN_SAMPLES = 8;
+
+/**
+ * Combines recent readings of one spot into a single point, or returns null while they are too few or too
+ * spread out. The hand's shake moves a far spot more than a near one, so `range` sets how much is allowed.
+ */
+export function steadyPoint(points, range) {
+  if (points.length < MIN_SAMPLES) return null;
+  const centre = [0, 1, 2].map((i) => median(points.map((point) => point[i])));
+  const allowed = Math.max(0.005, range * 0.015);
+  return points.every((point) => separation(point, centre).straight <= allowed) ? centre : null;
+}
+
+/**
+ * Picks where the camera's line of sight ends: on a flat surface or on a single recognised detail.
+ * Surfaces are steadier, but the phone treats the farthest one as endless, so it also "sees" the floor
+ * behind a wall. A detail that is clearly nearer than the surface therefore wins.
+ */
+export function chooseHit(camera, plane, detail) {
+  if (!plane || !detail) return plane ?? detail;
+  return separation(camera, detail).straight < separation(camera, plane).straight * 0.93 ? detail : plane;
+}
+
+/** Whether the ends of a finished measurement have moved apart or together enough to distrust it. */
+export const hasDrifted = (length, current) => Math.abs(current - length) > Math.max(0.015, length * 0.05);
