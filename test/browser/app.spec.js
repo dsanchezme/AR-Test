@@ -14,14 +14,15 @@ const sendSensors = (page, angles) =>
 
 // Stands in for ARCore: the camera looks along the WebXR -z axis and backs away 2 m.
 // The camera measuring tool reads `xrSurface` and `xrDetail`, the places where the line of sight meets a flat
-// surface or a single detail. `xrDrift` moves the anchor with that number, as if tracking had corrected itself.
+// surface or a single detail. `xrLook` instead turns the camera from one point toward another. `xrDrift` moves the anchor with that number, as if tracking had corrected itself.
 const fakeWebXR = () => {
   window.XRRigidTransform = class {
     constructor(position) {
       this.position = position;
     }
   };
-  const at = ([x, y, z]) => ({ transform: { position: { x, y, z } } });
+  const level = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const at = ([x, y, z]) => ({ transform: { position: { x, y, z }, matrix: level } });
   let anchors = 0;
   const frame = {
     getHitTestResults: (type) => {
@@ -55,6 +56,17 @@ const fakeWebXR = () => {
         const matrix = [turn, 0, 0, 0, 0, turn, 0, 0, 0, 0, 1, 0, x, y, this.z, 1];
         const inverse = { matrix: [turn, 0, 0, 0, 0, turn, 0, 0, 0, 0, 1, 0, -x * turn, -y * turn, -this.z, 1] };
         const projectionMatrix = [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0];
+        if (window.xrLook) {
+          const { from, to } = window.xrLook;
+          const unit = (v) => v.map((c) => c / Math.hypot(...v));
+          const cross = ([a, b, c], [d, e, f]) => [b * f - c * e, c * d - a * f, a * e - b * d];
+          const back = unit(from.map((v, i) => v - to[i]));
+          const right = unit(cross([0, 1, 0], back));
+          const axes = [right, cross(back, right), back];
+          matrix.splice(0, 16, ...axes.flatMap((axis) => [...axis, 0]), ...from, 1);
+          const moved = axes.map((axis) => -axis.reduce((sum, v, i) => sum + v * from[i], 0));
+          inverse.matrix = [0, 1, 2].flatMap((i) => [...axes.map((axis) => axis[i]), 0]).concat(moved, 1);
+        }
         const views = [{ projectionMatrix, transform: { matrix, inverse } }];
         window.xrFrames = (window.xrFrames ?? 0) + 1;
         callback(0, { ...frame, getViewerPose: () => ({ emulatedPosition: !!window.xrLost, views }) });
@@ -121,11 +133,11 @@ test('tracked AR measures movement in compass directions', async ({ page }) => {
 });
 
 test.describe('measuring with the camera', () => {
-  const open = async (page) => {
+  const open = async (page, button = '#open-aim') => {
     await page.addInitScript(fakeWebXR);
     await page.goto('/');
     await page.evaluate(() => (window.xrPosition = [0, 1, 0]));
-    await page.click('#open-aim');
+    await page.click(button);
     // The phone has to move before the first point. Until then the button points to the instruction.
     await expect(hint(page)).toContainText('from side to side');
     await page.click('#aim-add', { force: true });
@@ -231,6 +243,72 @@ test.describe('measuring with the camera', () => {
     await expect(hint(page)).toContainText('on one end');
     await page.evaluate(() => (window.xrLost = true));
     await expect(hint(page)).toContainText('side to side');
+  });
+
+  // Looks from the middle of the room at a point, which the phone recognises as floor if it is on the floor.
+  const lookAt = (page, to, recognised = to[1] === 0) =>
+    page.evaluate(
+      ([target, floor]) => {
+        window.xrLook = { from: [0, 1.4, 0], to: target };
+        window.xrSurface = floor ? target : null;
+      },
+      [to, recognised],
+    );
+  const mark = async (page, to, next, recognised) => {
+    await lookAt(page, to, recognised);
+    await page.waitForTimeout(450); // only readings of the new spot are left
+    await page.click('#aim-add');
+    await expect(hint(page)).toContainText(next);
+  };
+
+  test('measures on a plain wall from two points on its base', async ({ page }) => {
+    await open(page, '#open-wall');
+    await expect(hint(page)).toContainText('floor is not recognised');
+    await mark(page, [-1, 0, -2], 'another spot');
+    await mark(page, [-0.9, 0, -2], 'too close together');
+    // The floor is not recognised here, so its height comes from the first point.
+    await mark(page, [1, 0, -2], 'Wall set', false);
+    await expect(value(page)).toBeHidden();
+    await mark(page, [0.5, 0, -2], 'on the other end', false);
+    await mark(page, [0.5, 2.3, -2], 'Done');
+    await expect(value(page)).toHaveText('2.30 m');
+    await expect(page.locator('#aim-facts')).toContainText('From wall to wall');
+    await lookAt(page, [0, 1, 3]);
+    await expect(hint(page)).toContainText('wall you marked');
+  });
+
+  test('makes the plan of a room and keeps it', async ({ page }) => {
+    await open(page, '#open-room');
+    // A room of 4 by 3 m. No point is on a corner.
+    await mark(page, [-1, 0, -1.5], 'Wall 1: aim at another');
+    await mark(page, [1.2, 0, -1.5], 'Wall 2: aim at the line');
+    await mark(page, [-1, 0, 1.5], 'Wall 2: aim at another');
+    await mark(page, [1, 0, 1.5], 'parallel to the last one');
+    await page.click('#aim-undo');
+    await mark(page, [2, 0, -1], 'Wall 2: aim at another');
+    await mark(page, [2, 0, 1], 'Wall 3: aim at the line');
+    await expect(page.locator('#aim-finish')).toBeHidden();
+    await mark(page, [1, 0, 1.5], 'Wall 3: aim at another');
+    await mark(page, [-1, 0, 1.5], 'Wall 4: aim at the line');
+    await page.click('#aim-finish');
+    await expect(hint(page)).toContainText('A wall is missing');
+    await mark(page, [-2, 0, 1], 'Wall 4: aim at another');
+    await expect(page.locator('#aim-finish')).toBeHidden();
+    await mark(page, [-2, 0, -0.5], 'Wall 5: aim at the line');
+    await page.click('#aim-finish');
+
+    await expect(page.locator('#ar')).toBeHidden();
+    await expect(page.locator('#plan')).toBeVisible();
+    await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
+    await expect(page.locator('#plan-perimeter')).toHaveText('14.00 m');
+    await expect(page.locator('#plan-picture text')).toHaveText(['4.00 m', '3.00 m', '4.00 m', '3.00 m']);
+    const download = page.waitForEvent('download');
+    await page.click('#plan-save');
+    expect((await download).suggestedFilename()).toBe('plan.png');
+    await page.click('#plan-close');
+    await page.reload();
+    await page.click('#open-plan');
+    await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
   });
 
   test('explains a failed start and an unsupported browser', async ({ page, context }) => {

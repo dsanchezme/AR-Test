@@ -400,7 +400,7 @@ small {
   background: transparent;
   color: var(--action);
 }
-#lens-finder {
+dialog {
   width: min(28rem, calc(100% - 2rem));
   padding: 1.25rem;
   border: 0;
@@ -408,10 +408,10 @@ small {
   background: var(--bg);
   color: var(--ink);
 }
-#lens-finder::backdrop {
+dialog::backdrop {
   background: rgb(0 0 0 / 0.6);
 }
-#lens-finder h2 {
+dialog h2 {
   margin: 0 0 0.75rem;
 }
 #lens-finder video {
@@ -570,4 +570,22 @@ small {
 #languages input:focus-visible + span {
   outline: 3px solid var(--north);
   outline-offset: 2px;
+}
+
+#aim-finish {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  background: #fff;
+  color: #14211f;
+}
+#aim-tools .note {
+  margin-bottom: 1.25rem;
+}
+#plan-picture {
+  display: block;
+  width: 100%;
+  border-radius: 0.5rem;
+}
+#plan-save {
+  margin-bottom: 0.75rem;
 }

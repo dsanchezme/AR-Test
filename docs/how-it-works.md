@@ -8,7 +8,12 @@ The page is plain HTML, CSS and JavaScript modules. The browser loads the files 
 | `js/sensors.js`  | Asks for permission, reads the sensors, keeps the latest values     |
 | `js/readings.js` | Shows those values on the main page                                 |
 | `js/ar.js`       | The AR view                                                         |
-| `js/aim.js`      | Measuring by aiming the camera                                      |
+| `js/points.js`   | What every camera measuring tool shares: steady points, undo, hints |
+| `js/aim.js`      | Measuring lengths by aiming, on any surface or on one wall          |
+| `js/room.js`     | Marking the walls of a room                                         |
+| `js/plan.js`     | The plan of a room: drawing, saving, last one in `localStorage`     |
+| `js/geometry.js` | Maths for walls, floors and rooms, with no browser calls            |
+| `js/draw.js`     | Lines, points, wall grid and aiming circle over the camera          |
 | `js/measure.js`  | The tape measure in the AR view                                     |
 | `js/phone.js`    | The phone size form, saved in `localStorage`                        |
 | `js/lens.js`     | The guided search for the main camera                               |
@@ -49,7 +54,7 @@ Raw compass readings shake, so each new reading moves the shown axes a quarter o
 
 ## Measuring with the camera
 
-ARCore builds a map of the surfaces around the phone, in metres. On every frame, `js/aim.js` asks where the camera's line of sight meets one. The phone's own size does not matter, so there is nothing to calibrate.
+ARCore builds a map of the surfaces around the phone, in metres. On every frame, `js/points.js` asks where the camera's line of sight meets one. The phone's own size does not matter, so there is nothing to calibrate.
 
 | Problem                                              | What the app does                                                                                                                               |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,7 +72,17 @@ These limits are estimates, not yet tuned on a real phone. The distance readings
 
 An object lying on a table often counts as part of the table. Its top is then nearer than the app thinks, so it measures slightly too long: about 4% for a 2 cm thick book seen from 50 cm.
 
-A tool such as this one is an object that `runTrackedAR` in `js/ar.js` calls on every frame. It has `update` and `restart`, and either `draw`, or the `start`, `end` and `finished` that the tape measure uses.
+A tool is an object that `runTrackedAR` in `js/ar.js` calls on every frame. `createPointTool` in `js/points.js` makes the camera tools, each from a short description of what is different about it. A tool has `update` and `restart`, and either `draw`, or the `start`, `end` and `finished` that the tape measure uses.
+
+## Walls and rooms
+
+A wall is stored as two points on the line where it meets the floor. Gravity gives the vertical, so those two points fix the whole wall, and the app can work out where the camera's line of sight meets it without recognising the wall itself.
+
+The first point needs a recognised floor. After that, the app knows the floor's height. Where the phone recognises something else, such as a table or an endless wall, it uses that height instead.
+
+For a room, each wall's line is extended until it meets the next one. That gives the corners, also behind furniture. All points are read together when the plan is made, so every correction that ARCore made on the way is included. The app refuses points under 30 cm apart, neighbouring walls that differ by less than 15°, and walls that cross each other.
+
+Errors to expect: if the AR scale is 5% off, every length is 5% off and the area about 10%. Corners are not forced to 90°, so a crooked plan is a sign that a wall was marked badly. None of this has been measured on a real phone yet.
 
 ## Tape measure
 

@@ -4,6 +4,8 @@ Dates are in Colombia time.
 
 ## 2026-12-25
 
+- Added measuring on a wall, including plain ones, from two points on its base
+- Added making the plan of a room, with wall lengths, area and perimeter, and saving it as a picture
 - Camera measuring shows tenths of a centimetre and how each length was found, and asks for some movement first
 - Added measuring with the camera: aim at each end of an object and tap, with no calibration
 - Finished lengths stay fixed when the phone moves, and are marked if the phone loses its bearings

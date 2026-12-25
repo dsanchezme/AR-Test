@@ -320,21 +320,26 @@ function runTrackedAR(xr, gl, space, tool) {
   xr.requestAnimationFrame(onFrame);
 }
 
-/** Closes whichever AR view is open and releases the camera. The text with the key `message` is shown in `note`. */
+/** Closes whichever AR view is open and releases the camera. The text with the key `message` is shown in `note`. Await it to know that AR has ended. */
 export function closeAR(message, note = 'ar-note') {
   const running = ar;
   ar = null;
-  running?.stop?.();
+  const stopped = running?.stop?.();
   $('ar').hidden = true;
   $('ar').classList.remove('xr');
-  if (message) say(note, message);
+  if (message) {
+    $(note).hidden = false;
+    say(note, message);
+  }
+  return stopped;
 }
 
 /** Works out which kind of AR this browser has and explains it under the button. */
 export async function describeAR() {
   trackingSupported = (await navigator.xr?.isSessionSupported('immersive-ar').catch(() => false)) ?? false;
-  $('open-aim').hidden = !trackingSupported;
-  say('aim-note', trackingSupported ? 'aimIntro' : 'aimUnsupported');
+  $('aim-tools').hidden = !trackingSupported;
+  $('aim-note').hidden = trackingSupported;
+  say('aim-note', 'aimUnsupported');
   $('phone').hidden = $('guide').hidden = !trackingSupported;
   say('ar-note', trackingSupported ? 'arTracked' : 'arCamera');
 }
