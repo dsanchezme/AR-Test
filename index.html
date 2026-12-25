@@ -49,6 +49,8 @@
             <text x="114" y="90">C</text>
             <text x="64" y="58">D</text>
           </svg>
+          <p>More than one lens on the back? Find out which one to measure from.</p>
+          <button id="find-lens" type="button" class="secondary">Find the main camera</button>
           <form id="phone-form">
             <label>A. Width <input id="width" type="number" inputmode="decimal" step="any" min="1" required /></label>
             <label>B. Height <input id="height" type="number" inputmode="decimal" step="any" min="1" required /></label>
@@ -171,6 +173,13 @@
         </section>
       </div>
     </main>
+
+    <dialog id="lens-finder" aria-labelledby="lens-title">
+      <h2 id="lens-title">Find the main camera</h2>
+      <video id="lens-video" playsinline muted></video>
+      <p id="lens-step" role="status"></p>
+      <button id="lens-close" class="primary">Cancel</button>
+    </dialog>
 
     <div id="ar" hidden>
       <video id="camera" playsinline muted></video>

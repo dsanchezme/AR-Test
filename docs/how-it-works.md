@@ -10,6 +10,7 @@ The page is plain HTML, CSS and JavaScript modules. The browser loads the files 
 | `js/ar.js`       | The AR view                                                         |
 | `js/measure.js`  | The tape measure in the AR view                                     |
 | `js/phone.js`    | The phone size form, saved in `localStorage`                        |
+| `js/lens.js`     | The guided search for the main camera                               |
 | `js/math.js`     | Direction maths, with no browser calls, so it can be tested in Node |
 | `js/dom.js`      | Small page and number formatting helpers                            |
 
@@ -43,6 +44,12 @@ Raw compass readings shake, so each new reading moves the shown axes a quarter o
 | Tracking lost before the end is set | Disabled      | How to recover            |
 
 WebXR reports where the phone's camera is. `sideOffset` in `js/math.js` works out where the middle of the chosen side is from there, using the sizes in `js/phone.js` and the way the phone is turned. The tape measure stores that point at each tap and takes the straight line between them. The thickness of the phone is ignored. It needs neither the compass nor GPS. A point can only be set while tracking works. If the browser restarts tracking, an unfinished measurement is dropped, because its start point no longer lines up.
+
+## Finding the main camera
+
+The page opens the main rear camera, the one phones list as number 0, and compares neighbouring pixels in a small copy of the picture. A fingertip on the lens leaves almost no detail, whatever the lighting. Once the detail stays below 30% of normal for 0.6 seconds, that lens counts as covered. It has to happen twice, with a clear picture in between. The pictures are never stored or sent.
+
+Browsers do not say which lens AR uses. ARCore normally uses the main rear camera, and the 0 cm check in the README shows whether the result fits.
 
 ## The two AR views
 

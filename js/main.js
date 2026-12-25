@@ -3,6 +3,7 @@ import { $, set, has } from './dom.js';
 import { state, startSensors } from './sensors.js';
 import { drawDial, requestRender } from './readings.js';
 import { setUpPhoneForm } from './phone.js';
+import { findLens } from './lens.js';
 import { openAR, closeAR, describeAR } from './ar.js';
 
 const SENSOR_WAIT = 3000; // milliseconds before saying that a sensor is missing
@@ -38,6 +39,8 @@ function explainMissingSensors(orientation, motion) {
 
 $('start').addEventListener('click', start, { once: true });
 $('open-ar').addEventListener('click', openAR);
+$('find-lens').addEventListener('click', findLens);
+$('lens-close').addEventListener('click', () => $('lens-finder').close());
 $('close-ar').addEventListener('click', () => closeAR());
 drawDial();
 setUpPhoneForm();

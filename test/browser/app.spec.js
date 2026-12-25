@@ -174,6 +174,39 @@ test('tape measure starts from the chosen side of the phone', async ({ page }) =
   await expect(page.locator('#sides')).toBeHidden();
 });
 
+test('lens finder notices the covered lens and releases the camera', async ({ page }) => {
+  await page.addInitScript(fakeWebXR);
+  await page.addInitScript(() => {
+    // A striped scene that turns plain red while the lens is covered.
+    const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 240 });
+    const context = canvas.getContext('2d');
+    setInterval(() => {
+      context.fillStyle = window.lensCovered ? '#400' : '#fff';
+      context.fillRect(0, 0, 320, 240);
+      context.fillStyle = '#000';
+      if (!window.lensCovered) for (let x = 0; x < 320; x += 40) context.fillRect(x, 0, 20, 240);
+    }, 50);
+    navigator.mediaDevices.getUserMedia = async () => (window.lensStream = canvas.captureStream());
+  });
+  await page.goto('/');
+  await page.click('#start');
+  await page.click('#phone summary');
+  await page.click('#find-lens');
+  const step = page.locator('#lens-step');
+  const cover = (covered) => page.evaluate((value) => (window.lensCovered = value), covered);
+  await expect(step).toContainText('Press a fingertip on one lens');
+  await cover(true);
+  await expect(step).toContainText('Found it');
+  await cover(false);
+  await expect(step).toContainText('once more');
+  await cover(true);
+  await expect(step).toContainText('Confirmed');
+  await page.getByRole('button', { name: 'Enter the sizes' }).click();
+  await expect(page.locator('#lens-finder')).toBeHidden();
+  // The dialog reports that it closed a moment after it disappears.
+  await expect.poll(() => page.evaluate(() => window.lensStream.active)).toBe(false);
+});
+
 test('falls back to the camera when WebXR does not start', async ({ page }) => {
   await page.addInitScript(fakeWebXR);
   await page.goto('/');
