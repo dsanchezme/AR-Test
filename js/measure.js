@@ -4,7 +4,11 @@ import { $, set, distance } from './dom.js';
 
 const IDLE_HINT = 'Hold the phone at one end, then tap Set start.';
 
-/** Call `update` with the phone's position on every frame, or null while tracking is lost. */
+/**
+ * Creates the tape measure and keeps its panel up to date.
+ * Call `update` with the phone's WebXR position on every frame, or null while tracking is lost.
+ * Call `tap` for the button, which sets the start, sets the end, then clears both.
+ */
 export function createMeasure() {
   let position = null;
   let start = null;

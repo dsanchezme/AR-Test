@@ -1,0 +1,10 @@
+# Changelog
+
+Dates are in Colombia time.
+
+## 2026-12-24
+
+- Added a tape measure to the AR view: tap at the start, move the phone, tap at the end
+- Added usage, compatibility and troubleshooting guides, and described every shared function in the code
+- Split the code into modules and added linting, unit tests, browser tests and automatic checks
+- First version: position, compass, tilt, motion and the AR view

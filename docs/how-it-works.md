@@ -12,6 +12,8 @@ The page is plain HTML, CSS and JavaScript modules. The browser loads the files 
 | `js/math.js`     | Direction maths, with no browser calls, so it can be tested in Node |
 | `js/dom.js`      | Small page and number formatting helpers                            |
 
+Readings flow one way. `sensors.js` updates `state` and calls back, `readings.js` draws the page from `state` on the next frame, and `ar.js` reads the same `state` while the AR view is open.
+
 ## Where each reading comes from
 
 | Reading                                     | Browser feature                                           |
@@ -28,7 +30,16 @@ All directions use one set of world axes: east, north, up. The three orientation
 
 Which way is a phone "facing"? Lying flat, it is where the top edge points. Held upright, it is where the rear camera points. Adding those two directions gives a heading that changes smoothly from one case to the other.
 
-## Measuring
+Raw compass readings shake, so each new reading moves the shown axes a quarter of the way toward it.
+
+## Tape measure
+
+| Step                                | Button        | Shown                     |
+| ----------------------------------- | ------------- | ------------------------- |
+| Nothing set                         | Set start     | A hint                    |
+| Start set                           | Set end       | Distance so far, updating |
+| End set                             | Measure again | The final distance        |
+| Tracking lost before the end is set | Disabled      | How to recover            |
 
 The tape measure stores the phone's WebXR position at each tap and takes the straight line between them. It needs neither the compass nor GPS. A point can only be set while tracking works. If the browser restarts tracking, an unfinished measurement is dropped, because its start point no longer lines up.
 
@@ -39,3 +50,14 @@ The tape measure stores the phone's WebXR position at each tap and takes the str
 **Camera AR** is the fallback. It draws over the normal camera picture, using the compass for direction and an estimated field of view. It cannot measure movement.
 
 If tracked AR fails to start, the page opens camera AR instead. Both views draw labels on a 2D canvas, so no 3D library is needed.
+
+## Assumed values
+
+These constants at the top of `js/ar.js` are estimates. Change them there if a phone needs it.
+
+| Constant        | Value | Used for                                                        |
+| --------------- | ----- | --------------------------------------------------------------- |
+| `EYE_HEIGHT`    | 1.2 m | How far below the phone the floor path is drawn                 |
+| `LONG_SIDE_FOV` | 67°   | The camera's field of view in camera AR, which cannot report it |
+
+Neither affects the tape measure.

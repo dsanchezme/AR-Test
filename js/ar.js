@@ -300,6 +300,7 @@ function runTrackedAR(xr, gl, space) {
   xr.requestAnimationFrame(onFrame);
 }
 
+/** Closes whichever AR view is open and releases the camera. `message` is shown under the AR button. */
 export function closeAR(message) {
   const running = ar;
   ar = null;

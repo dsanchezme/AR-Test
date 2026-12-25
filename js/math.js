@@ -1,13 +1,19 @@
 // World axes are east, north, up. Device axes are right, top, out of the screen.
 const RAD = Math.PI / 180;
 
+/** Brings any angle into the range 0 to 360. */
 export const wrap = (deg) => ((deg % 360) + 360) % 360;
+/** Dot product of two 3D vectors. */
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 const NAMES = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
+/** The nearest of eight compass names for a heading in degrees. */
 export const cardinal = (deg) => NAMES[Math.round(wrap(deg) / 45) % 8];
 
-// Device axes expressed in world axes, from deviceorientation angles (Z-X'-Y'').
+/**
+ * Turns the three deviceorientation angles, in degrees, into the phone's axes in world axes.
+ * The browser applies them in the order Z, X', Y''.
+ */
 export function deviceAxes(alpha, beta, gamma) {
   const cA = Math.cos(alpha * RAD),
     sA = Math.sin(alpha * RAD);
@@ -22,7 +28,7 @@ export function deviceAxes(alpha, beta, gamma) {
   };
 }
 
-// The same axes as the viewer sees them, allowing for a rotated screen.
+/** The same axes as the viewer sees them. `angle` is the screen rotation in degrees. */
 export function screenAxes({ x, y, z }, angle) {
   const c = Math.cos(angle * RAD),
     s = Math.sin(angle * RAD);
@@ -33,16 +39,21 @@ export function screenAxes({ x, y, z }, angle) {
   };
 }
 
-// Top edge when the phone lies flat, rear camera when it is held upright.
-// Adding the two gives a smooth change between those cases.
+/**
+ * Compass heading in degrees: the top edge when the phone lies flat, the rear camera when
+ * it is held upright. Adding the two gives a smooth change between those cases.
+ */
 export function headingOf({ up, forward }) {
   return wrap(Math.atan2(up[0] + forward[0], up[1] + forward[1]) / RAD);
 }
 
+/** Degrees the rear camera points above the horizon. Negative is below. */
 export const elevationOf = ({ forward }) => Math.asin(Math.max(-1, Math.min(1, forward[2]))) / RAD;
 
-// WebXR axes are x right, y up, -z forward with an arbitrary yaw.
-// `offset` is the compass heading of the WebXR -z axis.
+/**
+ * Converts a WebXR vector to world axes. WebXR axes are x right, y up, -z forward, turned by
+ * an unknown amount: `offset` is the compass heading of the WebXR -z axis, in degrees.
+ */
 export function xrToWorld([x, y, z], offset) {
   const c = Math.cos(offset * RAD),
     s = Math.sin(offset * RAD);
@@ -55,6 +66,7 @@ export function separation(a, b) {
   return { straight: Math.hypot(x, y, z), level: Math.hypot(x, z), height: y };
 }
 
+/** The horizontal unit vector, in world axes, that points toward a heading in degrees. */
 export function headingToward(degrees) {
   return [Math.sin(degrees * RAD), Math.cos(degrees * RAD), 0];
 }

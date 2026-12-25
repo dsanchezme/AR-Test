@@ -85,6 +85,7 @@ function render() {
   }
 }
 
+/** Draws the ticks and letters of the compass card once. `render` then only rotates it. */
 export function drawDial() {
   let marks = '';
   for (let d = 0; d < 360; d += 10) {
