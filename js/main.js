@@ -5,7 +5,10 @@ import { state, startSensors } from './sensors.js';
 import { drawDial, requestRender } from './readings.js';
 import { setUpPhoneForm } from './phone.js';
 import { createGuide } from './guide.js';
-import { createAim, AIM_FEATURES } from './aim.js';
+import { AIM_FEATURES } from './points.js';
+import { createAim, createWall } from './aim.js';
+import { createRoom } from './room.js';
+import { setUpPlan, showPlan } from './plan.js';
 import { findLens } from './lens.js';
 import { openAR, closeAR, describeAR } from './ar.js';
 
@@ -33,7 +36,17 @@ function explainMissingSensors(orientation, motion) {
 }
 
 $('start').addEventListener('click', start, { once: true });
-$('open-aim').addEventListener('click', () => openAR(createAim, { features: AIM_FEATURES, failed: 'aimNotStarted' }));
+const measureWith = (createTool) => () => {
+  $('aim-note').hidden = true;
+  openAR(createTool, { features: AIM_FEATURES, failed: 'aimNotStarted' });
+};
+const finishRoom = async (corners) => {
+  await closeAR(); // a dialog cannot be seen while AR has the screen
+  showPlan(corners);
+};
+$('open-aim').addEventListener('click', measureWith(createAim));
+$('open-wall').addEventListener('click', measureWith(createWall));
+$('open-room').addEventListener('click', measureWith(createRoom(finishRoom)));
 $('open-ar').addEventListener('click', () => openAR());
 $('open-guide-object').addEventListener('click', () => openAR(() => createGuide('object')));
 $('open-guide-check').addEventListener('click', () => openAR(() => createGuide('check')));
@@ -44,4 +57,5 @@ drawDial();
 translatePage();
 setUpLanguageSwitch(requestRender);
 setUpPhoneForm();
+setUpPlan();
 describeAR();

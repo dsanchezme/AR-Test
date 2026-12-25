@@ -1,0 +1,90 @@
+// Maths for walls, floors and rooms, with no browser calls. Points are [x, y, z] in WebXR axes, with y up.
+// A wall is a pair of points on the line where it meets the floor. A corner is [x, z], seen from above.
+import { dot, separation } from './math.js';
+
+const LEVEL_TOLERANCE = 0.1; // metres between two readings of the same floor
+const PARALLEL = Math.sin((15 * Math.PI) / 180); // walls that differ by less than 15° have no useful corner
+
+const subtract = (a, b) => a.map((v, i) => v - b[i]);
+const cross = ([ax, az], [bx, bz]) => ax * bz - az * bx;
+const alongWall = ([a, b]) => {
+  const [x, , z] = subtract(b, a);
+  const length = Math.hypot(x, z);
+  return [x / length, z / length];
+};
+
+/** Where a line of sight meets an endless flat surface, or null if that is behind the camera or too far away. */
+export function meetPlane(camera, forward, point, normal, farthest = 15) {
+  const distance = dot(subtract(point, camera), normal) / dot(forward, normal);
+  return distance > 0 && distance <= farthest ? camera.map((v, i) => v + forward[i] * distance) : null;
+}
+
+/** Where a line of sight meets a wall. Walls are taken to be exactly vertical. */
+export function meetWall(camera, forward, wall) {
+  const [x, z] = alongWall(wall);
+  return meetPlane(camera, forward, wall[0], [z, 0, -x]);
+}
+
+/**
+ * Where a line of sight meets the floor. `surface` is what the phone recognised there, if anything, and `known`
+ * holds the floor points set so far. A surface at another height, such as a table, is ignored once the floor is known.
+ */
+export function meetFloor(camera, forward, surface, known) {
+  if (!known.length) return surface;
+  const height = known.reduce((sum, point) => sum + point[1], 0) / known.length;
+  if (surface && Math.abs(surface[1] - height) < LEVEL_TOLERANCE) return surface;
+  return meetPlane(camera, forward, [0, height, 0], [0, 1, 0]);
+}
+
+/** Whether two walls run in nearly the same direction, so that they do not meet in a clear corner. */
+export const parallel = (a, b) => Math.abs(cross(alongWall(a), alongWall(b))) < PARALLEL;
+
+/** The corner where two walls meet, also when neither point is near it. */
+export function corner(a, b) {
+  const [u, v] = [alongWall(a), alongWall(b)];
+  const [x, , z] = subtract(b[0], a[0]);
+  const along = cross([x, z], v) / cross(u, v);
+  return [a[0][0] + u[0] * along, a[0][2] + u[1] * along];
+}
+
+/** The corners of a room from its walls in order. The first corner is where the last wall meets the first. */
+export const roomCorners = (walls) => walls.map((wall, i) => corner(walls.at(i - 1), wall));
+
+/** The length of each wall, starting at the first corner. */
+export const wallLengths = (corners) =>
+  corners.map(([x, z], i) => {
+    const [nextX, nextZ] = corners[(i + 1) % corners.length];
+    return Math.hypot(nextX - x, nextZ - z);
+  });
+
+/** Square metres. It is negative when the corners run anticlockwise on the plan. */
+export const signedArea = (corners) =>
+  corners.reduce((sum, point, i) => sum + cross(point, corners[(i + 1) % corners.length]), 0) / 2;
+
+/** Whether any two walls cut through each other, which means that they were not marked in order. */
+export function wallsCross(corners) {
+  const side = (a, b, p) => Math.sign(cross([b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]));
+  const count = corners.length;
+  for (let i = 0; i < count; i++) {
+    for (let j = i + 2; j < count; j++) {
+      if (i === 0 && j === count - 1) continue; // neighbours share a corner
+      const [a, b, c, d] = [corners[i], corners[i + 1], corners[j], corners[(j + 1) % count]];
+      if (side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b)) return true;
+    }
+  }
+  return false;
+}
+
+/** The corners turned so that the longest wall is level, which makes a plan easier to read. */
+export function straighten(corners) {
+  const lengths = wallLengths(corners);
+  const longest = lengths.indexOf(Math.max(...lengths));
+  const [x, z] = corners[longest];
+  const [nextX, nextZ] = corners[(longest + 1) % corners.length];
+  const [cos, sin] = [(nextX - x) / lengths[longest], (nextZ - z) / lengths[longest]];
+  return corners.map(([px, pz]) => [px * cos + pz * sin, pz * cos - px * sin]);
+}
+
+/** How far apart two points of a wall's base have to be to give its direction, in metres. */
+export const MIN_BASE = 0.3;
+export const tooNear = (a, b) => separation(a, b).level < MIN_BASE;

@@ -8,6 +8,7 @@ A small web page that shows where your phone is and which way it is facing.
 - **Orientation:** compass heading, tilt, and how the phone is held
 - **Motion:** acceleration and rotation rate
 - **Measuring:** aim the camera at both ends of an object and read its length, on Android phones with ARCore. It needs no calibration.
+- **Walls and rooms:** measure on a wall, even a plain white one, or make the plan of a room with its area.
 - **AR view:** compass directions drawn over the camera. On Android phones with ARCore, Chrome also draws your path on the floor and can measure distances.
 
 ## Use it
@@ -16,7 +17,7 @@ A small web page that shows where your phone is and which way it is facing.
 2. Allow location and motion when the phone asks.
 3. Tap **Open AR view** to see directions over the camera. Allow the camera when asked.
 
-The page does not upload or store your readings. It keeps only the phone size you enter and your language, in this browser. Your position leaves the page only if you tap **Open in Google Maps**.
+The page does not upload or store your readings. It keeps only the phone size you enter, your last room plan and your language, in this browser. Your position leaves the page only if you tap **Open in Google Maps**.
 
 The app is in English and Spanish. It starts in your browser's language, and the switch at the top changes it. This guide uses the English names.
 
@@ -47,6 +48,26 @@ For the best result, stay between about 40 cm and 2 m away and use good light. P
 Below a finished length, the small line shows what the phone recognised at each end, how far away it was, and what the length would be now. If a result looks wrong, a screenshot of it helps to find out why.
 
 A finished length never changes when you move the phone. If the phone loses its bearings, the affected lengths get a **?**, and you should measure those again.
+
+## Measure on a wall
+
+Phones often fail to recognise plain walls, so this way uses the floor instead.
+
+1. Tap **Measure on a wall**.
+2. Aim at the line where the wall meets the floor and tap **+**. Do the same at another spot on that line, at least 30 cm away. Farther apart is better.
+3. A grid shows where the app thinks the wall is. If it does not lie on the wall, tap **Undo** and mark the points again.
+4. Aim at both ends of what you want to measure, such as the bottom and top of a window, and tap **+** at each.
+
+It works for flat, vertical walls. Something that sticks out from the wall measures wrong.
+
+## Make the plan of a room
+
+1. Tap **Make the plan of a room**.
+2. Choose a wall. Aim at two spots on the line where it meets the floor and tap **+** at each.
+3. Go on to the next wall, always in order around the room, until you have marked them all. You never need to mark a corner: the app extends each wall until it meets the next.
+4. Tap **See the plan**. It shows the length of each wall, the area and the perimeter, and you can save it as a picture.
+
+Keep each point within about 4 m, and stay in the same AR view until you finish. The plan covers straight walls that meet at an angle. Doors, windows and furniture are not drawn. The measurements are approximate, so check them with a tape before buying or cutting anything.
 
 ## Measure by touching
 

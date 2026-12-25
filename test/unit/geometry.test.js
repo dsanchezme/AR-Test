@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  corner,
+  meetFloor,
+  meetWall,
+  parallel,
+  roomCorners,
+  signedArea,
+  straighten,
+  wallLengths,
+  wallsCross,
+} from '../../js/geometry.js';
+
+const close = (actual, expected) =>
+  actual.flat().forEach((v, i) => assert.ok(Math.abs(v - expected.flat()[i]) < 1e-9, `${actual} is not ${expected}`));
+const wall = (x1, z1, x2, z2) => [
+  [x1, 0, z1],
+  [x2, 0, z2],
+];
+
+test('a line of sight meets a wall, but not one behind the camera or almost out of reach', () => {
+  const base = wall(-1, -2, 1, -2);
+  close(meetWall([0, 1, 0], [0, 0, -1], base), [0, 1, -2]);
+  close(meetWall([0, 1, 0], [0, Math.SQRT1_2, -Math.SQRT1_2], base), [0, 3, -2]);
+  assert.equal(meetWall([0, 1, 0], [0, 0, 1], base), null);
+  assert.equal(meetWall([0, 1, 0], [1, 0, 0], base), null);
+});
+
+test('the floor keeps its height when something else is recognised there', () => {
+  const down = [0, -Math.SQRT1_2, -Math.SQRT1_2];
+  const known = [[3, 0, 3]];
+  assert.equal(meetFloor([0, 1, 0], down, null, []), null);
+  assert.deepEqual(meetFloor([0, 1, 0], down, [0, 0.4, -0.6], []), [0, 0.4, -0.6]);
+  assert.deepEqual(meetFloor([0, 1, 0], down, [0, 0.02, -0.98], known), [0, 0.02, -0.98]);
+  close(meetFloor([0, 1, 0], down, [0, 0.7, -0.3], known), [0, 0, -1]);
+  assert.equal(meetFloor([0, 1, 0], [0, 0.1, -1], null, known), null);
+});
+
+test('walls meet in a corner that neither was marked at, in any marking direction', () => {
+  close(corner(wall(0, 0, 1, 0), wall(3, 1, 3, 2)), [3, 0]);
+  close(corner(wall(1, 0, 0, 0), wall(3, 2, 3, 1)), [3, 0]);
+  assert.equal(parallel(wall(0, 0, 1, 0), wall(5, 3, 2, 3.1)), true);
+  assert.equal(parallel(wall(0, 0, 1, 0), wall(0, 0, 1, 1)), false);
+});
+
+test('an L-shaped room has the right walls and area', () => {
+  const walls = [
+    wall(1, 0, 3, 0),
+    wall(4, 0.5, 4, 1.5),
+    wall(3.5, 2, 2.5, 2),
+    wall(2, 2.5, 2, 4),
+    wall(1.5, 5, 0.5, 5),
+    wall(0, 4, 0, 1),
+  ];
+  const corners = roomCorners(walls);
+  close(wallLengths(corners), [4, 2, 2, 3, 2, 5]);
+  assert.equal(Math.abs(signedArea(corners)), 14);
+  assert.equal(wallsCross(corners), false);
+  close(wallLengths(straighten(corners)), wallLengths(corners));
+  assert.ok(Math.abs(signedArea(straighten(corners)) - signedArea(corners)) < 1e-9);
+});
+
+test('straighten levels the longest wall and wallsCross finds a wrong order', () => {
+  // The longest wall runs from the last corner to the first.
+  const [a, , b] = straighten([
+    [0, 0],
+    [3, 3],
+    [2, 4],
+  ]);
+  assert.ok(Math.abs(a[1] - b[1]) < 1e-9);
+  const crossed = [
+    [0, 0],
+    [2, 2],
+    [2, 0],
+    [0, 2],
+  ];
+  assert.equal(wallsCross(crossed), true);
+});
