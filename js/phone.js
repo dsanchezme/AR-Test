@@ -1,5 +1,6 @@
 // The phone's size and where its camera sits, so the tape measure can start from a side of the phone.
-import { $, set } from './dom.js';
+import { $ } from './dom.js';
+import { say } from './i18n.js';
 
 const STORAGE_KEY = 'phone-size';
 
@@ -37,12 +38,7 @@ export const phoneSizeKnown = () => saved !== null;
 function describe() {
   $('open-guide').disabled = !saved;
   $('guide-note').hidden = !!saved;
-  set(
-    'phone-status',
-    saved
-      ? 'Saved. The tape measure uses these sizes.'
-      : 'Not set. Until then the tape measure assumes a typical phone, so use the same side at both ends.',
-  );
+  say('phone-status', saved ? 'phoneSaved' : 'phoneNotSet');
 }
 
 /** Fills in the size form and saves it on this device when submitted. */
@@ -53,7 +49,7 @@ export function setUpPhoneForm() {
     event.preventDefault();
     const size = Object.fromEntries(FIELDS.map((field) => [field, $(field).valueAsNumber]));
     if (!valid(size)) {
-      set('phone-status', 'Check the numbers. The camera has to be inside the phone.');
+      say('phone-status', 'phoneInvalid');
       return;
     }
     saved = size;
@@ -61,7 +57,7 @@ export function setUpPhoneForm() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(size));
     } catch {
-      set('phone-status', 'In use for now, but this browser did not let the page save it.');
+      say('phone-status', 'phoneNotStored');
     }
   });
 }

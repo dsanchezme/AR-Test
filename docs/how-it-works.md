@@ -11,7 +11,9 @@ The page is plain HTML, CSS and JavaScript modules. The browser loads the files 
 | `js/measure.js`  | The tape measure in the AR view                                     |
 | `js/phone.js`    | The phone size form, saved in `localStorage`                        |
 | `js/lens.js`     | The guided search for the main camera                               |
-| `js/guide.js`    | The guided test, in Spanish                                         |
+| `js/guide.js`    | The guided test                                                     |
+| `js/i18n.js`     | The language in use, and putting texts on the page                  |
+| `js/text/`       | Every text in the app, one file per language                        |
 | `js/math.js`     | Direction maths, with no browser calls, so it can be tested in Node |
 | `js/dom.js`      | Small page and number formatting helpers                            |
 
@@ -26,6 +28,14 @@ Readings flow one way. `sensors.js` updates `state` and calls back, `readings.js
 | Compass heading and tilt on iPhone          | `deviceorientation`, lined up with `webkitCompassHeading` |
 | Acceleration and rotation rate              | `devicemotion`                                            |
 | Movement in metres                          | WebXR `immersive-ar`                                      |
+
+## Languages
+
+No text is written directly in `index.html` or in the code. An element names its text with `data-i18n="key"`, and code uses `say(id, key)` or `t(key)`. `say` leaves the key on the element, so switching the language translates everything already on the page.
+
+To change a text, edit its key in both `js/text/en.js` and `js/text/es.js`. To add a language, add a file with the same keys, list it in `js/i18n.js`, and add an option to the switch in `index.html`. A unit test checks that the languages have the same keys and that none is missing or unused.
+
+Spanish uses a decimal comma, except in latitude and longitude, which keep the point that maps expect.
 
 ## Heading
 

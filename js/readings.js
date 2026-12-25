@@ -1,23 +1,26 @@
 // Shows the latest sensor values on the main page.
 import { cardinal, headingOf, elevationOf } from './math.js';
-import { $, set, has, num, degrees } from './dom.js';
+import { $, set, has, num, degrees, direction, coordinate } from './dom.js';
+import { t, say } from './i18n.js';
 import { state, viewAxes } from './sensors.js';
 
+// The text key for each value of `state.positionProblem`.
 const POSITION_PROBLEMS = {
-  waiting: 'Waiting for GPS. This can take up to a minute indoors.',
-  blocked: 'Location is blocked. Allow it for this site in your browser settings, then reload.',
-  'no-fix': 'No GPS fix yet. Check that location is on, and try near a window or outside.',
-  insecure: 'Location and sensors only work when this page is opened over HTTPS.',
-  unsupported: 'This browser does not provide location.',
+  waiting: 'gpsWaiting',
+  blocked: 'gpsBlocked',
+  'no-fix': 'gpsNoFix',
+  insecure: 'gpsInsecure',
+  unsupported: 'gpsUnsupported',
 };
 
+// The text key for how the phone is held.
 function posture(view) {
-  if (state.axes.z[2] > 0.8) return 'Flat, screen up';
-  if (state.axes.z[2] < -0.8) return 'Flat, screen down';
-  if (view.up[2] > 0.8) return 'Upright';
-  if (view.up[2] < -0.8) return 'Upside down';
-  if (Math.abs(view.right[2]) > 0.8) return 'On its side';
-  return 'Tilted';
+  if (state.axes.z[2] > 0.8) return 'flatUp';
+  if (state.axes.z[2] < -0.8) return 'flatDown';
+  if (view.up[2] > 0.8) return 'upright';
+  if (view.up[2] < -0.8) return 'upsideDown';
+  if (Math.abs(view.right[2]) > 0.8) return 'onItsSide';
+  return 'tilted';
 }
 
 let renderQueued = false;
@@ -36,39 +39,36 @@ function render() {
   if (view) {
     const heading = headingOf(view);
     set('heading', degrees(heading));
-    set('cardinal', state.hasNorth ? cardinal(heading) : 'Relative, not north');
+    say('cardinal', state.hasNorth ? cardinal(heading) : 'compassRelative');
     $('card').setAttribute('transform', `rotate(${-heading})`);
     $('orientation-note').hidden = state.hasNorth;
-    if (!state.hasNorth) set('orientation-note', 'This browser gives rotation without a compass, so 0° is not north.');
-    set('posture', posture(view));
+    if (!state.hasNorth) say('orientation-note', 'compassRelativeNote');
+    say('posture', posture(view));
     set('elevation', num(elevationOf(view), 0, '°'));
     set('alpha', num(state.angles.alpha, 1, '°'));
     set('beta', num(state.angles.beta, 1, '°'));
     set('gamma', num(state.angles.gamma, 1, '°'));
   }
-  set(
-    'screen',
-    (screen.orientation?.type ?? 'Not available').replace('-primary', '').replace('-secondary', ', reversed'),
-  );
+  say('screen', screen.orientation?.type ?? 'notAvailable');
 
   const problem = POSITION_PROBLEMS[state.positionProblem];
   $('position-note').hidden = !problem;
-  if (problem) set('position-note', problem);
+  if (problem) say('position-note', problem);
 
   if (state.position) {
     const c = state.position.coords;
-    set('lat', num(c.latitude, 6, '°'));
-    set('lon', num(c.longitude, 6, '°'));
+    set('lat', `${coordinate(c.latitude)}°`);
+    set('lon', `${coordinate(c.longitude)}°`);
     set('acc', `±${num(c.accuracy, 0, ' m')}`);
     set(
       'alt',
       num(c.altitude, 0, ' m') +
         (has(c.altitude) && has(c.altitudeAccuracy) ? ` ±${num(c.altitudeAccuracy, 0, ' m')}` : ''),
     );
-    set('speed', has(c.speed) ? num(c.speed * 3.6, 1, ' km/h') : 'Not available');
-    set('course', has(c.heading) ? `${degrees(c.heading)} ${cardinal(c.heading)}` : 'Not moving');
+    set('speed', has(c.speed) ? num(c.speed * 3.6, 1, ' km/h') : t('notAvailable'));
+    set('course', has(c.heading) ? direction(c.heading) : t('notMoving'));
     const age = Math.max(0, Math.round((Date.now() - state.position.timestamp) / 1000));
-    set('fix', age < 2 ? 'Just now' : `${age} s ago`);
+    set('fix', age < 2 ? t('justNow') : t('secondsAgo', { seconds: age }));
     $('map').hidden = false;
     $('map').href = `https://www.google.com/maps/search/?api=1&query=${c.latitude},${c.longitude}`;
   }
@@ -85,20 +85,20 @@ function render() {
   }
 }
 
-/** Draws the ticks and letters of the compass card once. `render` then only rotates it. */
+/** Draws the compass card once, before the page is translated. `render` then only rotates it. */
 export function drawDial() {
   let marks = '';
   for (let d = 0; d < 360; d += 10) {
     const major = d % 30 === 0;
     marks += `<line class="${major ? 'major' : ''}" y1="-86" y2="${major ? -77 : -81}" transform="rotate(${d})"/>`;
   }
-  for (const [d, label] of [
-    [0, 'N'],
-    [90, 'E'],
-    [180, 'S'],
-    [270, 'W'],
+  for (const [d, letter] of [
+    [0, 'northLetter'],
+    [90, 'eastLetter'],
+    [180, 'southLetter'],
+    [270, 'westLetter'],
   ]) {
-    marks += `<text class="${d ? '' : 'north'}" y="-62" transform="rotate(${d})">${label}</text>`;
+    marks += `<text class="${d ? '' : 'north'}" y="-62" transform="rotate(${d})" data-i18n="${letter}"></text>`;
   }
   $('card').innerHTML = marks;
 }

@@ -1,38 +1,20 @@
-// The guided test in Spanish. It runs in tracked AR in place of the tape measure and shows one step at a time.
+// The guided test. It runs in tracked AR in place of the tape measure and shows one step at a time.
 import { separation, cameraCorrection } from './math.js';
 import { $, set, distance } from './dom.js';
+import { t, say } from './i18n.js';
 import { phoneSize } from './phone.js';
 import { sidePosition } from './measure.js';
 
 const GOOD_ERROR = 0.02; // metres; turning the phone doubles a mistake, so this is about 1 cm
 const UPRIGHT = 0.8; // how far the phone's top has to point up, or down when turned, from 0 to 1
 
-/** Each step that waits for the phone to be in place. `turned` steps need it upside down. */
+/** Each step that waits for the phone to be in place, with its text keys. `turned` needs it upside down. */
 const STEPS = {
-  mark: {
-    title: 'Paso 1 de 4',
-    text: 'Pon el teléfono vertical, con la pantalla hacia ti. Toca la punta del lápiz con el centro del borde izquierdo, el de la franja amarilla. Déjalo quieto y pulsa el botón.',
-    button: 'Ya toca la punta',
-  },
-  turned: {
-    title: 'Paso 2 de 4',
-    text: 'Sin mover el lápiz, dale media vuelta al teléfono, como una manecilla de reloj, hasta que quede de cabeza. La pantalla sigue hacia ti. Toca la punta con el centro del mismo borde amarillo y pulsa el botón.',
-    button: 'Ya toca la punta, de cabeza',
-    turned: true,
-  },
-  start: {
-    title: 'Paso 3 de 4',
-    text: 'Pon el teléfono vertical otra vez. Apoya el borde amarillo en el extremo izquierdo del objeto, déjalo quieto y pulsa el botón.',
-    button: 'Fijar inicio',
-  },
-  end: {
-    title: 'Paso 4 de 4',
-    text: 'Lleva el teléfono despacio al extremo derecho, a la misma altura y sin girarlo. Apoya el mismo borde amarillo y pulsa el botón.',
-    button: 'Fijar final',
-  },
+  mark: { number: 1, text: 'guideMark', button: 'guideMarkButton' },
+  turned: { number: 2, text: 'guideTurned', button: 'guideTurnedButton', turned: true },
+  start: { number: 3, text: 'guideStart', button: 'measureStart' },
+  end: { number: 4, text: 'guideEnd', button: 'measureEnd' },
 };
-
-const length = (metres) => distance(metres).replace('.', ',');
 
 /** Creates the guided test. It is used by the AR view in the same way as `createMeasure`. */
 export function createGuide() {
@@ -42,20 +24,21 @@ export function createGuide() {
   let last = null; // the point set in the second step of each pair
   let calibration = null; // what the first two steps showed
 
+  // The text key for what still has to happen before the button works, or null.
   const problem = () => {
-    if (!current) return 'Buscando la posición. Mueve el teléfono despacio y apunta al piso o a los muebles.';
-    if ((screen.orientation?.angle ?? 0) !== 0) return 'Desactiva la rotación automática y pon el teléfono vertical.';
+    if (!current) return 'guideSearching';
+    if ((screen.orientation?.angle ?? 0) !== 0) return 'guideRotation';
     const wanted = STEPS[step].turned ? -current.up[1] : current.up[1];
     if (wanted > UPRIGHT) return null;
-    return STEPS[step].turned ? 'Falta girar el teléfono hasta que quede de cabeza.' : 'Endereza el teléfono.';
+    return STEPS[step].turned ? 'guideNotTurned' : 'guideNotUpright';
   };
 
-  const showResult = (title, value, text, button) => {
-    set('measure-parts', title);
+  const showResult = (title, value, button, text, values) => {
+    say('measure-parts', title);
     set('measure-value', value);
     $('measure-value').hidden = false;
-    set('measure-hint', text);
-    set('measure', button);
+    say('measure-hint', text, values);
+    say('measure', button);
     $('measure').disabled = false;
   };
 
@@ -64,33 +47,25 @@ export function createGuide() {
     // Turns the instructions the right way up while the phone is upside down.
     $('ar').classList.toggle('flipped', !!current && current.up[1] < -0.5);
     $('ar').dataset.side = STEPS[step] ? 'left' : '';
-    $('measure-panel').lang = $('close-ar').lang = 'es';
-    set('close-ar', 'Salir');
+    say('close-ar', 'guideClose');
     $('sides').hidden = true;
     $('measure-parts').hidden = false;
 
     if (step === 'calibrated') {
       const { error, cameraRight, cameraTop } = calibration;
-      const advice =
-        error <= GOOD_ERROR
-          ? 'Muy bien, las medidas C y D son correctas.'
-          : `Repite la prueba para confirmarlo. Si sale parecido, guarda C = ${cameraRight} mm y D = ${cameraTop} mm.`;
-      showResult('Error de calibración', length(error), `${advice} Ahora vamos a medir un objeto.`, 'Continuar');
+      const advice = error <= GOOD_ERROR ? 'guideGood' : 'guideAdjust';
+      showResult('guideError', distance(error), 'guideContinue', advice, { right: cameraRight, top: cameraTop });
     } else if (step === 'finished') {
-      showResult(
-        'Largo del objeto',
-        length(separation(first, last).straight),
-        `Compáralo con tu cinta métrica. Error de calibración: ${length(calibration.error)}. Anota los dos números.`,
-        'Repetir la prueba',
-      );
+      const values = { error: distance(calibration.error) };
+      showResult('guideLength', distance(separation(first, last).straight), 'guideRepeat', 'guideCompare', values);
     } else {
       const obstacle = problem();
-      const { title, text, button } = STEPS[step];
-      set('measure-parts', title);
+      const { number, text, button } = STEPS[step];
+      say('measure-parts', 'guideStep', { step: number });
       $('measure-value').hidden = step !== 'end' || !current;
-      if (step === 'end' && current) set('measure-value', length(separation(first, current.side).straight));
-      set('measure-hint', obstacle ? `${text} ${obstacle}` : text);
-      set('measure', button);
+      if (step === 'end' && current) set('measure-value', distance(separation(first, current.side).straight));
+      set('measure-hint', obstacle ? `${t(text)} ${t(obstacle)}` : t(text));
+      say('measure', button);
       $('measure').disabled = !!obstacle;
     }
   };

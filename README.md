@@ -15,7 +15,9 @@ A small web page that shows where your phone is and which way it is facing.
 2. Allow location and motion when the phone asks.
 3. Tap **Open AR view** to see directions over the camera. Allow the camera when asked.
 
-The page does not upload or store your readings. It keeps only the phone size you enter, in this browser. Your position leaves the page only if you tap **Open in Google Maps**.
+The page does not upload or store your readings. It keeps only the phone size you enter and your language, in this browser. Your position leaves the page only if you tap **Open in Google Maps**.
+
+The app is in English and Spanish. It starts in your browser's language, and the switch at the top changes it. This guide uses the English names.
 
 ## What works where
 
@@ -45,7 +47,7 @@ The phone tracks its camera, so the page needs to know how far each side is from
 
 If the phone has several lenses, tap **Find the main camera** there first. Point the phone at something with plenty of detail and cover one lens at a time with a fingertip. The phone vibrates when you cover the right one, then asks you to cover it again to confirm. Measure from the centre of that lens.
 
-The easiest way to check the sizes is **Prueba guiada en español**, below the size form. It leads through this check and one real measurement in Spanish, and suggests a better C and D if they are off.
+The easiest way to check the sizes is **Guided test**, below the size form. It leads through this check and one real measurement, step by step, and suggests a better C and D if they are off.
 
 To check them by hand:
 

@@ -39,8 +39,8 @@ test('WebXR forward maps to its compass heading', () => {
   }
 });
 test('cardinal names', () => {
-  assert.equal(cardinal(359), 'North');
-  assert.equal(cardinal(-90), 'West');
+  assert.equal(cardinal(359), 'north');
+  assert.equal(cardinal(-90), 'west');
 });
 
 test('separation is the straight line, not the path', () => {
