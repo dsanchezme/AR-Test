@@ -30,8 +30,9 @@ const fakeWebXR = () => {
         const at = window.xrPosition;
         this.z = at ? at[2] : Math.min(2, this.z + 0.1);
         const [x, y] = at ?? [0, 0];
-        const matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, this.z, 1];
-        const inverse = { matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -this.z, 1] };
+        const turn = window.xrFlipped ? -1 : 1;
+        const matrix = [turn, 0, 0, 0, 0, turn, 0, 0, 0, 0, 1, 0, x, y, this.z, 1];
+        const inverse = { matrix: [turn, 0, 0, 0, 0, turn, 0, 0, 0, 0, 1, 0, -x * turn, -y * turn, -this.z, 1] };
         const projectionMatrix = [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0];
         const views = [{ projectionMatrix, transform: { matrix, inverse } }];
         callback(0, { getViewerPose: () => ({ emulatedPosition: !!window.xrLost, views }) });
@@ -172,6 +173,71 @@ test('tape measure starts from the chosen side of the phone', async ({ page }) =
   await expect(value).toHaveText('0 cm');
   await page.click('#measure');
   await expect(page.locator('#sides')).toBeHidden();
+});
+
+test.describe('guided test in Spanish', () => {
+  // The camera is 50 mm from the left side and 20 mm from the top of a 70 by 150 mm phone.
+  const open = async (page, entered) => {
+    await page.addInitScript(fakeWebXR);
+    await page.addInitScript((size) => localStorage.setItem('phone-size', JSON.stringify(size)), entered);
+    await page.goto('/');
+    await page.click('#start');
+    await page.click('#guide summary');
+    await place(page, [0.05, 0.055, 0]);
+    await page.click('#open-guide');
+  };
+  const place = (page, position, flipped = false) =>
+    page.evaluate(([p, f]) => Object.assign(window, { xrPosition: p, xrFlipped: f }), [position, flipped]);
+  const size = { width: 70, height: 150, cameraRight: 50, cameraTop: 20 };
+
+  test('leads through calibration and one object', async ({ page }) => {
+    await open(page, size);
+    const button = page.locator('#measure');
+    const title = page.locator('#measure-parts');
+    const value = page.locator('#measure-value');
+    await expect(title).toHaveText('Paso 1 de 4');
+    await button.click();
+    await expect(title).toHaveText('Paso 2 de 4');
+    await expect(button).toBeDisabled(); // the phone is not turned yet
+    await place(page, [-0.05, -0.055, 0], true);
+    await expect(page.locator('#ar')).toHaveClass(/flipped/);
+    await button.click();
+    await expect(value).toHaveText('0 cm');
+    await expect(page.locator('#measure-hint')).toContainText('Muy bien');
+    await button.click();
+    await expect(title).toHaveText('Paso 3 de 4');
+    await expect(button).toBeDisabled(); // still upside down
+    await place(page, [0, 0, 0]);
+    await button.click();
+    await place(page, [1.25, 0, 0]);
+    await expect(value).toHaveText('1,25 m');
+    await button.click();
+    await expect(title).toHaveText('Largo del objeto');
+    await expect(button).toHaveText('Repetir la prueba');
+    await page.click('#close-ar');
+
+    // The normal AR view is back in English afterwards.
+    await page.click('#open-ar');
+    await expect(page.locator('#close-ar')).toHaveText('Close AR');
+    await expect(page.locator('.hud')).toBeVisible();
+  });
+
+  test('suggests a better camera position', async ({ page }) => {
+    await open(page, { ...size, cameraRight: 65 });
+    await page.click('#measure');
+    await place(page, [-0.05, -0.055, 0], true);
+    await page.click('#measure');
+    await expect(page.locator('#measure-value')).toHaveText('3 cm');
+    await expect(page.locator('#measure-hint')).toContainText('C = 50 mm y D = 20 mm');
+  });
+
+  test('starts the pair over when tracking restarts', async ({ page }) => {
+    await open(page, size);
+    await page.click('#measure');
+    await expect(page.locator('#measure-parts')).toHaveText('Paso 2 de 4');
+    await page.evaluate(() => window.xrSpace.dispatchEvent(new Event('reset')));
+    await expect(page.locator('#measure-parts')).toHaveText('Paso 1 de 4');
+  });
 });
 
 test('lens finder notices the covered lens and releases the camera', async ({ page }) => {

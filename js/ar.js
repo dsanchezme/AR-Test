@@ -147,7 +147,7 @@ async function startCameraAR() {
 
 /* AR with WebXR: also tracks how far the phone has moved, in metres. Chrome on Android. */
 
-async function startTrackedAR() {
+async function startTrackedAR(createTool) {
   $('ar').hidden = false; // the overlay root has to be visible when the session starts
   $('ar').classList.add('xr');
   let xr;
@@ -159,7 +159,7 @@ async function startTrackedAR() {
     const gl = document.createElement('canvas').getContext('webgl', { xrCompatible: true, alpha: true });
     await xr.updateRenderState({ baseLayer: new XRWebGLLayer(xr, gl) });
     const space = await xr.requestReferenceSpace('local');
-    runTrackedAR(xr, gl, space);
+    runTrackedAR(xr, gl, space, createTool());
   } catch (error) {
     console.warn('WebXR did not start, using the camera view instead', error);
     await xr?.end().catch(() => {});
@@ -168,11 +168,11 @@ async function startTrackedAR() {
   }
 }
 
-function runTrackedAR(xr, gl, space) {
+// `measure` is the tape measure or the guided test.
+function runTrackedAR(xr, gl, space, measure) {
   let origin = null; // where the phone was when AR opened
   let north = null; // running average of the compass heading of the WebXR -z axis
   let trail = [];
-  const measure = createMeasure();
 
   // WebXR does not know where north is, so compare its heading with the compass.
   const alignNorth = (xrHeading) => {
@@ -290,6 +290,7 @@ function runTrackedAR(xr, gl, space) {
     $('measure').removeEventListener('click', onTap);
     $('measure-panel').hidden = true;
     delete $('ar').dataset.side;
+    $('ar').classList.remove('guided', 'flipped');
     if (ar) {
       ar.stop = null;
       closeAR();
@@ -312,7 +313,7 @@ export function closeAR(message) {
 /** Works out which kind of AR this browser has and explains it under the button. */
 export async function describeAR() {
   trackingSupported = (await navigator.xr?.isSessionSupported('immersive-ar').catch(() => false)) ?? false;
-  $('phone').hidden = !trackingSupported;
+  $('phone').hidden = $('guide').hidden = !trackingSupported;
   set(
     'ar-note',
     trackingSupported
@@ -323,12 +324,15 @@ export async function describeAR() {
 
 let opening = false;
 
-/** Opens the best AR view this browser supports. Call it from a tap. */
-export async function openAR() {
+/**
+ * Opens the best AR view this browser supports. Call it from a tap.
+ * `createTool` makes what tracked AR runs: the tape measure, or the guided test.
+ */
+export async function openAR(createTool = createMeasure) {
   if (opening || ar) return;
   opening = true;
   try {
-    await (trackingSupported ? startTrackedAR() : startCameraAR());
+    await (trackingSupported ? startTrackedAR(createTool) : startCameraAR());
   } finally {
     opening = false;
   }
