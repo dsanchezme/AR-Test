@@ -2,6 +2,7 @@
 import { $, set, has } from './dom.js';
 import { state, startSensors } from './sensors.js';
 import { drawDial, requestRender } from './readings.js';
+import { setUpPhoneForm } from './phone.js';
 import { openAR, closeAR, describeAR } from './ar.js';
 
 const SENSOR_WAIT = 3000; // milliseconds before saying that a sensor is missing
@@ -39,4 +40,5 @@ $('start').addEventListener('click', start, { once: true });
 $('open-ar').addEventListener('click', openAR);
 $('close-ar').addEventListener('click', () => closeAR());
 drawDial();
+setUpPhoneForm();
 describeAR();

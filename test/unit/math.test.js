@@ -9,6 +9,7 @@ import {
   headingToward,
   cardinal,
   separation,
+  sideOffset,
   wrap,
 } from '../../js/math.js';
 
@@ -44,4 +45,21 @@ test('cardinal names', () => {
 test('separation is the straight line, not the path', () => {
   assert.deepEqual(separation([1, 1, 1], [4, 1, 5]), { straight: 5, level: 5, height: 0 });
   assert.deepEqual(separation([0, 0, 0], [0, -2, 0]), { straight: 2, level: 0, height: -2 });
+});
+
+const phone = { width: 70, height: 150, cameraRight: 50, cameraTop: 20 };
+const offset = (side, angle) => sideOffset(phone, side, angle).map((v) => Math.round(v * 1000));
+
+test('sides are measured from the camera', () => {
+  assert.deepEqual(offset('left', 0), [-50, -55]);
+  assert.deepEqual(offset('right', 0), [20, -55]);
+  assert.deepEqual(offset('top', 0), [-15, 20]);
+  assert.deepEqual(offset('bottom', 0), [-15, -130]);
+});
+test('sides follow the screen when the phone is turned', () => {
+  // At 90 degrees the phone's top points left and its right side points up.
+  assert.deepEqual(offset('left', 90), [-20, -15]);
+  assert.deepEqual(offset('right', 90), [130, -15]);
+  assert.deepEqual(offset('top', 90), [55, 20]);
+  assert.deepEqual(offset('bottom', 90), [55, -50]);
 });

@@ -248,3 +248,102 @@ small {
   background: #fff;
   color: #14211f;
 }
+
+#phone summary {
+  padding: 0.75rem 0;
+  color: var(--action);
+  font-weight: 600;
+  cursor: pointer;
+}
+#phone svg {
+  display: block;
+  width: 13rem;
+  margin: auto;
+}
+#phone svg .body {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+#phone svg .lens {
+  fill: var(--ink);
+}
+#phone svg path {
+  fill: none;
+  stroke: var(--north);
+  stroke-width: 1.5;
+}
+#phone svg text {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+#phone label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+}
+#phone input {
+  flex: none;
+  width: 6rem;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+#phone form button {
+  margin-top: 0.5rem;
+}
+
+/* The side of the phone that the tape measure uses is lit up. */
+#ar[data-side='left'] {
+  box-shadow: inset 8px 0 #ffd23f;
+}
+#ar[data-side='right'] {
+  box-shadow: inset -8px 0 #ffd23f;
+}
+#ar[data-side='top'] {
+  box-shadow: inset 0 8px #ffd23f;
+}
+#ar[data-side='bottom'] {
+  box-shadow: inset 0 -8px #ffd23f;
+}
+#sides {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+#sides legend {
+  margin: 0 auto 0.4rem;
+  font-size: 0.9rem;
+}
+#sides input {
+  position: absolute;
+  opacity: 0;
+}
+#sides span {
+  display: grid;
+  place-content: center;
+  min-height: 2.75rem;
+  border: 1px solid #fff;
+  border-radius: 0.4rem;
+}
+#sides input:checked + span {
+  background: #fff;
+  color: #14211f;
+  font-weight: 600;
+}
+#sides input:focus-visible + span {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}

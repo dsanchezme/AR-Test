@@ -1,12 +1,14 @@
 // The tape measure in tracked AR: tap to set the start, move the phone, tap to set the end.
-import { separation } from './math.js';
+import { separation, sideOffset } from './math.js';
 import { $, set, distance } from './dom.js';
+import { phoneSize, phoneSizeKnown } from './phone.js';
 
-const IDLE_HINT = 'Hold the phone at one end, then tap Set start.';
+const chosenSide = () => document.querySelector('input[name=side]:checked').value;
 
 /**
  * Creates the tape measure and keeps its panel up to date.
- * Call `update` with the phone's WebXR position on every frame, or null while tracking is lost.
+ * Call `update` with the phone's WebXR transform matrix on every frame, or null while tracking is lost.
+ * It measures from the middle of the chosen side of the phone, not from the camera.
  * Call `tap` for the button, which sets the start, sets the end, then clears both.
  */
 export function createMeasure() {
@@ -27,28 +29,44 @@ export function createMeasure() {
     set('measure', end ? 'Measure again' : start ? 'Set end' : 'Set start');
     // A point can only be set while the position is known.
     $('measure').disabled = !position && !end;
+    $('sides').hidden = !!end;
+  };
+
+  const refresh = () => {
+    const side = chosenSide();
+    $('ar').dataset.side = end ? '' : side;
+    if (end) show('Straight line from start to end.');
+    else if (!position) show('Finding position. Move the phone slowly and point it at the floor.');
+    else if (start) show(`Touch the other end with the ${side} side, then tap Set end.`);
+    else if (phoneSizeKnown()) show(`Touch one end with the phone's ${side} side, then tap Set start.`);
+    else show(`Touch one end with the phone's ${side} side. Phone size is not set, so use the same side at both ends.`);
   };
 
   return {
     get start() {
       return start;
     },
+    /** The end point, or the side of the phone while still measuring. */
     get end() {
-      return end;
+      return end ?? position;
     },
-    update(next) {
-      position = next;
-      if (end) show('Straight line from start to end.');
-      else if (!position) show('Finding position. Move the phone slowly and point it at the floor.');
-      else if (start) show('Move the phone to the other end, then tap Set end.');
-      else show(IDLE_HINT);
+    get finished() {
+      return end !== null;
+    },
+    update(matrix) {
+      position = null;
+      if (matrix) {
+        const [right, up] = sideOffset(phoneSize(), chosenSide(), screen.orientation?.angle ?? 0);
+        position = [0, 1, 2].map((i) => matrix[12 + i] + right * matrix[i] + up * matrix[4 + i]);
+      }
+      refresh();
     },
     tap() {
       if (end) start = end = null;
       else if (!position) return;
       else if (start) end = position;
       else start = position;
-      this.update(position);
+      refresh();
     },
     /** Points from before a tracking restart no longer line up, so an unfinished measurement is dropped. */
     restart() {

@@ -15,7 +15,7 @@ A small web page that shows where your phone is and which way it is facing.
 2. Allow location and motion when the phone asks.
 3. Tap **Open AR view** to see directions over the camera. Allow the camera when asked.
 
-The page does not upload or store your readings. Your position leaves the page only if you tap **Open in Google Maps**.
+The page does not upload or store your readings. It keeps only the phone size you enter, in this browser. Your position leaves the page only if you tap **Open in Google Maps**.
 
 ## What works where
 
@@ -33,10 +33,17 @@ This table follows from the browser features the page uses. Only simulated devic
 This needs Chrome on an Android phone with ARCore.
 
 1. Tap **Open AR view** and move the phone slowly until **Set start** lights up.
-2. Hold the phone at one end and tap **Set start**.
-3. Move it to the other end and tap **Set end**.
+2. Choose which side of the phone will touch the object. That side lights up in yellow.
+3. Touch one end with that side and tap **Set start**.
+4. Move to the other end, touch it with a side of the phone, and tap **Set end**. You can choose a different side here.
 
-The result is the straight line between the two points, whatever path you took. It is measured between the positions of the phone itself, so hold it the same way at both ends. Good light and a textured floor or wall help tracking.
+The result is the straight line between the two points, whatever path you took. It runs between the middle points of the sides you chose, so keep the phone at the same height and angle at both ends. Good light and a textured floor or wall help tracking.
+
+### Set your phone's size
+
+The phone tracks its camera, so the page needs to know how far each side is from it. Open **Set phone size for measuring** below the AR button, measure the back of the phone with a ruler as the picture shows, and save. You do this once per phone and browser. Until then the page assumes a typical phone, and you should use the same side at both ends.
+
+To check it, touch a mark with the left side and tap **Set start**. Then choose **Right**, touch the same mark with the right side, and tap **Set end**. The result should be about 0 cm.
 
 ## Develop
 
