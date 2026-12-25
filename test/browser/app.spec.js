@@ -56,6 +56,7 @@ const fakeWebXR = () => {
         const inverse = { matrix: [turn, 0, 0, 0, 0, turn, 0, 0, 0, 0, 1, 0, -x * turn, -y * turn, -this.z, 1] };
         const projectionMatrix = [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0];
         const views = [{ projectionMatrix, transform: { matrix, inverse } }];
+        window.xrFrames = (window.xrFrames ?? 0) + 1;
         callback(0, { ...frame, getViewerPose: () => ({ emulatedPosition: !!window.xrLost, views }) });
       }, 16);
     }
@@ -129,6 +130,8 @@ test.describe('measuring with the camera', () => {
     await expect(hint(page)).toContainText('from side to side');
     await page.click('#aim-add', { force: true });
     await expect(hint(page)).toContainText('from side to side');
+    // Movement only counts from the first frame, which can come late on a slow computer.
+    await expect.poll(() => page.evaluate(() => window.xrFrames ?? 0)).toBeGreaterThan(1);
     await page.evaluate(() => (window.xrPosition = [0.25, 1, 0]));
     await expect(hint(page)).not.toContainText('from side to side');
     await page.evaluate(() => (window.xrPosition = [0, 1, 0]));
