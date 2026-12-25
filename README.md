@@ -1,5 +1,7 @@
 # AR Test
 
+**Open it on your phone: https://dsanchezme.github.io/ar-test/**
+
 A small web page that shows where your phone is and which way it is facing.
 
 - **Position:** latitude, longitude, accuracy, altitude, speed and direction of travel, from GPS
@@ -7,13 +9,20 @@ A small web page that shows where your phone is and which way it is facing.
 - **Motion:** acceleration and rotation rate
 - **AR view:** compass directions drawn over the camera. On Android phones with ARCore, Chrome also measures how far you move, in metres, and draws your path on the floor.
 
-There is no build step and there are no dependencies. The readings stay on the phone.
+The page has no build step and no runtime dependencies. The readings stay on the phone.
 
-## Run it
+## Develop
 
-Phones only share location, sensors and camera with pages opened over HTTPS, so open a hosted copy on the phone. On a computer, `npm start` serves it at http://localhost:8000 (a computer usually has no compass).
+```sh
+npm ci
+npm start   # http://localhost:8000
+npm test
+```
 
-`npm test` checks the direction maths.
+Phones only share location, sensors and camera with pages opened over HTTPS, so test on a phone with the hosted page. A computer usually has no compass.
+
+- [How it works](docs/how-it-works.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## Good to know
 
