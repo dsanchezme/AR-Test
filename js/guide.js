@@ -1,138 +1,135 @@
-// The guided test. It runs in tracked AR in place of the tape measure and shows one step at a time.
-import { separation, cameraCorrection } from './math.js';
+// The guided tests. Each runs in tracked AR in place of the tape measure and has two steps:
+// 'object' measures something, and 'check' tests the saved phone sizes against one fixed point.
+import { dot, separation, cameraCorrection } from './math.js';
 import { $, set, distance } from './dom.js';
-import { t, say } from './i18n.js';
+import { say } from './i18n.js';
 import { phoneSize } from './phone.js';
 import { sidePosition } from './measure.js';
 
 const GOOD_ERROR = 0.02; // metres; turning the phone doubles a mistake, so this is about 1 cm
-const UPRIGHT = 0.8; // how far the phone's top has to point up, or down when turned, from 0 to 1
+const TOP_UP = 0.3; // how far the phone's top has to point up, from 0 (level) to 1 (straight up)
+const SAME = 0.9; // how closely two directions have to agree, from 0 (square) to 1 (identical)
 
-/** Each step that waits for the phone to be in place, with its text keys. `turned` needs it upside down. */
-const STEPS = {
-  mark: { number: 1, text: 'guideMark', button: 'guideMarkButton' },
-  turned: { number: 2, text: 'guideTurned', button: 'guideTurnedButton', turned: true },
-  start: { number: 3, text: 'guideStart', button: 'measureStart' },
-  end: { number: 4, text: 'guideEnd', button: 'measureEnd' },
+// `name` picks the picture in style.css. `text` and `button` are text keys.
+const TESTS = {
+  object: [
+    { name: 'start', text: 'guideStart', button: 'measureStart' },
+    { name: 'end', text: 'guideEnd', button: 'measureEnd' },
+  ],
+  check: [
+    { name: 'touch', text: 'guideTouch', button: 'guidePoint' },
+    { name: 'turned', text: 'guideTurned', button: 'guidePoint' },
+  ],
 };
 
-/**
- * Creates the guided test. It is used by the AR view in the same way as `createMeasure`.
- * With `objectOnly` it skips the size check and only measures an object.
- */
-export function createGuide({ objectOnly = false } = {}) {
-  const firstStep = objectOnly ? 'start' : 'mark';
-  let step = firstStep;
-  let current = null; // where the left side is now, and which way the phone is turned
-  let first = null; // the point set in the first step of each pair
-  let last = null; // the point set in the second step of each pair
-  let calibration = null; // what the first two steps showed
+/** Creates a guided test, 'object' or 'check'. The AR view uses it in the same way as `createMeasure`. */
+export function createGuide(test) {
+  const steps = TESTS[test];
+  let current = null; // where the left side of the phone is now and which way the phone faces, or null
+  let points = []; // the same, for each step that is done
 
-  // The text key for what still has to happen before the button works, or null.
+  const finished = () => points.length === steps.length;
+
+  // The text key for what still has to happen before the point can be set, or null.
   const problem = () => {
     if (!current) return 'guideSearching';
-    if ((screen.orientation?.angle ?? 0) !== 0) return 'guideRotation';
-    const wanted = STEPS[step].turned ? -current.up[1] : current.up[1];
-    if (wanted > UPRIGHT) return null;
-    return STEPS[step].turned ? 'guideNotTurned' : 'guideNotUpright';
+    if (test === 'check' && (screen.orientation?.angle ?? 0) !== 0) return 'guideRotation';
+    const [first] = points;
+    if (!first) return current.up[1] > TOP_UP ? null : 'guideNotUpright';
+    const agrees = (axis) => dot(current[axis], first[axis]);
+    if (test === 'object') return agrees('up') > SAME && agrees('right') > SAME ? null : 'guideSameAngle';
+    if (agrees('up') > -SAME) return 'guideNotTurned';
+    return agrees('back') > SAME ? null : 'guideSameFacing';
   };
 
-  const showResult = (title, value, button, text, values) => {
-    say('measure-parts', title);
-    set('measure-value', value);
+  const showStep = () => {
+    const step = steps[points.length];
+    const obstacle = problem();
+    say('measure-parts', 'guideStep', { step: points.length + 1, steps: steps.length });
+    say('measure-hint', step.text);
+    say('measure-status', obstacle ?? 'guideReady');
+    $('measure-status').classList.toggle('ready', !obstacle);
+    say('measure', step.button);
+    // Not `disabled`: a tap that comes too early points to what is missing instead of doing nothing.
+    $('measure').setAttribute('aria-disabled', String(!!obstacle));
+
+    const live = test === 'object' && points.length === 1 && current;
+    $('measure-value').hidden = !live;
+    if (live) set('measure-value', distance(separation(points[0].side, current.side).straight));
+  };
+
+  const showResult = () => {
+    const [first, last] = points;
+    const { straight } = separation(first.side, last.side);
+    set('measure-value', distance(straight));
     $('measure-value').hidden = false;
-    say('measure-hint', text, values);
-    say('measure', button);
-    $('measure').disabled = false;
+    $('measure').setAttribute('aria-disabled', 'false');
+    if (test === 'object') {
+      say('measure-parts', 'guideLength');
+      say('measure-hint', 'guideCompare');
+      say('measure', 'measureAgain');
+    } else {
+      const { cameraRight, cameraTop } = cameraCorrection(phoneSize(), first, last.side);
+      say('measure-parts', 'guideError');
+      say('measure-hint', straight <= GOOD_ERROR ? 'guideGood' : 'guideAdjust', { right: cameraRight, top: cameraTop });
+      say('measure', 'guideRepeat');
+    }
   };
 
   const refresh = () => {
     $('ar').classList.add('guided');
     // Turns the instructions the right way up while the phone is upside down.
-    $('ar').classList.toggle('flipped', !!current && current.up[1] < -0.5);
-    $('ar').dataset.side = STEPS[step] ? 'left' : '';
-    say('close-ar', 'guideClose');
+    $('ar').classList.toggle('flipped', !!current && current.up[1] < -TOP_UP);
+    $('ar').dataset.step = finished() ? 'result' : steps[points.length].name;
+    $('ar').dataset.side = finished() ? '' : 'left';
     $('sides').hidden = true;
+    $('measure').disabled = false;
     $('measure-parts').hidden = false;
-
-    if (step === 'calibrated') {
-      const { error, cameraRight, cameraTop } = calibration;
-      const advice = error <= GOOD_ERROR ? 'guideGood' : 'guideAdjust';
-      showResult('guideError', distance(error), 'guideContinue', advice, { right: cameraRight, top: cameraTop });
-    } else if (step === 'finished') {
-      const compare = calibration ? 'guideCompare' : 'guideCompareOnly';
-      const values = calibration && { error: distance(calibration.error) };
-      showResult('guideLength', distance(separation(first, last).straight), 'guideRepeat', compare, values ?? {});
-    } else {
-      const obstacle = problem();
-      const { number, text, button } = STEPS[step];
-      say('measure-parts', 'guideStep', objectOnly ? { step: number - 2, steps: 2 } : { step: number, steps: 4 });
-      $('measure-value').hidden = step !== 'end' || !current;
-      if (step === 'end' && current) set('measure-value', distance(separation(first, current.side).straight));
-      set('measure-hint', obstacle ? `${t(text)} ${t(obstacle)}` : t(text));
-      say('measure', button);
-      $('measure').disabled = !!obstacle;
-    }
+    say('close-ar', 'guideClose');
+    if (finished()) showResult();
+    else showStep();
   };
 
-  const advance = {
-    mark() {
-      first = current;
-      step = 'turned';
-    },
-    turned() {
-      calibration = {
-        error: separation(first.side, current.side).straight,
-        ...cameraCorrection(phoneSize(), first, current.side),
-      };
-      first = null;
-      step = 'calibrated';
-    },
-    calibrated() {
-      step = 'start';
-    },
-    start() {
-      first = current.side;
-      step = 'end';
-    },
-    end() {
-      last = current.side;
-      step = 'finished';
-    },
-    finished() {
-      first = last = calibration = null;
-      step = firstStep;
-    },
+  // Makes the line that says what is missing stand out.
+  const pointToProblem = () => {
+    navigator.vibrate?.([40, 60, 40]);
+    $('measure-status')
+      .getAnimations?.()
+      .forEach((animation) => animation.cancel());
+    $('measure-status').animate?.({ transform: ['none', 'scale(1.06)', 'none'] }, { duration: 300 });
   };
 
   return {
-    /** Only the object is drawn as a line. The calibration mark is a single point. */
+    /** Only the object is drawn as a line. The check uses a single point. */
     get start() {
-      return step === 'end' || step === 'finished' ? first : null;
+      return test === 'object' ? (points[0]?.side ?? null) : null;
     },
     get end() {
-      return last ?? current?.side ?? null;
+      return (points[1] ?? current)?.side ?? null;
     },
     get finished() {
-      return last !== null;
+      return finished();
     },
     update(matrix) {
-      current = matrix && {
-        side: sidePosition(matrix, 'left'),
-        right: [matrix[0], matrix[1], matrix[2]],
-        up: [matrix[4], matrix[5], matrix[6]],
-      };
+      const axis = (i) => [matrix[i], matrix[i + 1], matrix[i + 2]];
+      current = matrix && { side: sidePosition(matrix, 'left'), right: axis(0), up: axis(4), back: axis(8) };
       refresh();
     },
     tap() {
-      if (STEPS[step] && problem()) return;
-      advance[step]();
+      if (finished()) {
+        points = [];
+      } else if (problem()) {
+        pointToProblem();
+        return;
+      } else {
+        points.push(current);
+        navigator.vibrate?.(60);
+      }
       refresh();
     },
-    /** Points from before a tracking restart no longer line up, so the unfinished pair starts over. */
+    /** Points from before a tracking restart no longer line up, so an unfinished test starts over. */
     restart() {
-      if (step === 'turned') step = 'mark';
-      if (step === 'end') step = 'start';
+      if (!finished()) points = [];
       this.update(null);
     },
   };

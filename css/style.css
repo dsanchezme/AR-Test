@@ -385,11 +385,12 @@ small {
   font-size: 1.1rem;
 }
 
-#guide ol {
-  padding-left: 1.25rem;
+#guide h3 {
+  margin: 1.5rem 0 0;
+  font-size: 1rem;
 }
-#guide li {
-  margin: 0.4rem 0;
+#guide p {
+  margin: 0.25rem 0 0.75rem;
 }
 .primary:disabled {
   opacity: 0.5;
@@ -397,8 +398,92 @@ small {
 #ar.guided .hud {
   display: none;
 }
+#ar:not(.guided) :is(#guide-picture, #measure-status),
+#ar[data-step='result'] :is(#guide-picture, #measure-status) {
+  display: none;
+}
 #ar.guided #measure-hint {
-  font-size: 1.1rem;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+#measure-status {
+  justify-self: center;
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.4rem;
+  background: #5c3a00;
+  font-weight: 600;
+}
+#measure-status.ready {
+  background: #0b5d57;
+}
+#measure[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+/* The picture of each guided step. The phone's yellow side touches the object or the corner. */
+#guide-picture {
+  width: 100%;
+  height: 5.5rem;
+}
+#guide-picture :is(.object, .corner) {
+  fill: #7d8f8b;
+}
+#guide-picture .phone rect {
+  fill: #08201d;
+  stroke: #fff;
+  stroke-width: 2;
+}
+#guide-picture .phone circle {
+  fill: #fff;
+}
+#guide-picture .phone path {
+  stroke: #ffd23f;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+#ar:is([data-step='start'], [data-step='end']) .corner,
+#ar:is([data-step='touch'], [data-step='turned']) .object {
+  display: none;
+}
+#ar[data-step='start'] .phone {
+  transform: translate(50px, 51px);
+}
+#ar[data-step='end'] .phone {
+  transform: translate(180px, 51px);
+  animation: guide-move 3s ease-in-out infinite;
+}
+#ar[data-step='touch'] .phone {
+  transform: translate(120px, 52px);
+}
+#ar[data-step='turned'] .phone {
+  transform: translate(120px, 52px) rotate(180deg);
+  animation: guide-turn 3s ease-in-out infinite;
+}
+@keyframes guide-move {
+  0%,
+  15% {
+    transform: translate(50px, 51px);
+  }
+  60%,
+  100% {
+    transform: translate(180px, 51px);
+  }
+}
+@keyframes guide-turn {
+  0%,
+  15% {
+    transform: translate(120px, 52px) rotate(0deg);
+  }
+  60%,
+  100% {
+    transform: translate(120px, 52px) rotate(180deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #guide-picture .phone {
+    animation: none !important;
+  }
 }
 #ar.flipped .controls {
   transform: rotate(180deg);

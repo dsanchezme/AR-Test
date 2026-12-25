@@ -47,7 +47,7 @@ The phone tracks its camera, so the page needs to know how far each side is from
 
 If the phone has several lenses, tap **Find the main camera** there first. Point the phone at something with plenty of detail and cover one lens at a time with a fingertip. The phone vibrates when you cover the right one, then asks you to cover it again to confirm. Measure from the centre of that lens.
 
-The easiest way to check the sizes is **Guided test**, below the size form. It leads through this check and one real measurement, step by step, and suggests a better C and D if they are off. **Only measure an object** skips the check.
+**Guided test**, below the size form, offers two short tests with a picture for each step. **Measure an object** needs nothing else. **Check the phone's sizes** needs the corner of a table and suggests a better C and D if they are off.
 
 To check them by hand:
 

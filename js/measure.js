@@ -36,6 +36,7 @@ export function createMeasure() {
     say('measure', end ? 'measureAgain' : start ? 'measureEnd' : 'measureStart');
     // A point can only be set while the position is known.
     $('measure').disabled = !position && !end;
+    $('measure').removeAttribute('aria-disabled');
     $('sides').hidden = !!end;
   };
 

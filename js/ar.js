@@ -289,6 +289,7 @@ function runTrackedAR(xr, gl, space, measure) {
     $('measure').removeEventListener('click', onTap);
     $('measure-panel').hidden = true;
     delete $('ar').dataset.side;
+    delete $('ar').dataset.step;
     $('ar').classList.remove('guided', 'flipped');
     if (ar) {
       ar.stop = null;

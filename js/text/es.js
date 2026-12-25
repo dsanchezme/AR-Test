@@ -35,6 +35,8 @@ export default {
   gpsBlocked:
     'La ubicación está bloqueada. Permítela para este sitio en los ajustes del navegador y recarga la página.',
   gpsNoFix: 'Aún no hay señal GPS. Revisa que la ubicación esté activada y acércate a una ventana o sal al exterior.',
+  gpsApproximate:
+    'Ubicación aproximada. Para mejorarla, permite la ubicación precisa del navegador en los ajustes del teléfono.',
   gpsInsecure: 'La ubicación y los sensores solo funcionan si la página se abre con HTTPS.',
   gpsUnsupported: 'Este navegador no ofrece la ubicación.',
   latitude: 'Latitud',
@@ -140,40 +142,32 @@ export default {
   lensContinue: 'Escribir las medidas',
 
   guideTitle: 'Prueba guiada',
-  guideIntro: 'Comprueba las medidas de tu teléfono y mide un objeto. Toma unos dos minutos. Antes de empezar:',
-  guidePrepareRotation: 'Desactiva la rotación automática del teléfono.',
-  guidePrepareCorner:
-    'Busca la esquina de una mesa y párate frente a ella, con la punta hacia ti. Deja espacio libre a los dos lados.',
-  guidePrepareObject:
-    'Busca un objeto recto de 1 a 2 metros, como una mesa, y mídelo. También sirve una regla corta: mide por tramos y súmalos.',
-  guidePrepareLight: 'Enciende la luz y no tapes la cámara con la mano durante la prueba.',
+  guideObjectTitle: 'Medir un objeto',
+  guideObjectIntro: 'Sirve cualquier objeto recto, como una mesa o una puerta. Son 2 pasos.',
+  guideObjectOpen: 'Empezar a medir',
+  guideCheckTitle: 'Comprobar las medidas del teléfono',
+  guideCheckIntro: 'Opcional. Necesitas la esquina de una mesa. Son 2 pasos.',
+  guideCheckOpen: 'Empezar la comprobación',
   guideNeedsSize: 'Primero guarda las medidas en «Medidas del teléfono».',
-  guideOpen: 'Empezar la prueba',
-  guideObjectOnly: 'Medir solo un objeto',
-  guideObjectOnlyNote: '¿No tienes una mesa con esquina? Puedes saltarte esa parte. Solo comprueba las medidas C y D.',
   guideClose: 'Salir',
   guideStep: 'Paso {step} de {steps}',
-  guideMark:
-    'Pon el teléfono vertical, con la pantalla hacia ti. Toca la punta de la esquina de la mesa con el centro del borde izquierdo, el de la franja amarilla. El teléfono queda a la derecha de la esquina. Déjalo quieto y pulsa el botón.',
-  guideMarkButton: 'Ya toca la esquina',
-  guideTurned:
-    'Dale media vuelta al teléfono, como una manecilla de reloj, hasta que quede de cabeza. La pantalla sigue hacia ti. Toca la misma punta con el centro del mismo borde amarillo. Ahora el teléfono queda a la izquierda de la esquina. Pulsa el botón.',
-  guideTurnedButton: 'Ya toca la esquina, de cabeza',
-  guideStart:
-    'Pon el teléfono vertical. Apoya el borde amarillo en el extremo izquierdo del objeto, déjalo quieto y pulsa el botón.',
-  guideEnd:
-    'Lleva el teléfono despacio al extremo derecho, a la misma altura y sin girarlo. Apoya el mismo borde amarillo y pulsa el botón.',
-  guideSearching: 'Buscando la posición. Mueve el teléfono despacio y apunta al piso o a los muebles.',
-  guideRotation: 'Desactiva la rotación automática y pon el teléfono vertical.',
-  guideNotTurned: 'Falta girar el teléfono hasta que quede de cabeza.',
-  guideNotUpright: 'Endereza el teléfono.',
-  guideError: 'Error de calibración',
-  guideGood: 'Muy bien, las medidas C y D son correctas. Ahora vamos a medir un objeto.',
-  guideAdjust:
-    'Repite la prueba para confirmarlo. Si sale parecido, guarda C = {right} mm y D = {top} mm. Ahora vamos a medir un objeto.',
-  guideContinue: 'Continuar',
+  guideStart: 'Toca el extremo izquierdo del objeto con el borde amarillo del teléfono.',
+  guideEnd: 'Lleva el teléfono al extremo derecho y tócalo con el mismo borde amarillo.',
+  guideTouch: 'Ponte frente a la esquina de una mesa. Toca la punta con el centro del borde amarillo.',
+  guideTurned: 'Pon el teléfono de cabeza. Toca la misma punta con el mismo borde amarillo.',
+  guidePoint: 'Fijar punto',
+  guideReady: 'Teléfono en posición',
+  guideSearching: 'Mueve el teléfono despacio para que encuentre su posición',
+  guideNotUpright: 'Levanta la parte de arriba del teléfono',
+  guideSameAngle: 'Pon el teléfono en la misma posición que en el paso 1',
+  guideNotTurned: 'Sigue girando hasta que el teléfono quede de cabeza',
+  guideSameFacing: 'Apunta la cámara hacia el mismo lado que en el paso 1',
+  guideRotation: 'Desactiva la rotación automática del teléfono',
   guideLength: 'Largo del objeto',
-  guideCompare: 'Compáralo con el largo real. Error de calibración: {error}. Anota los dos números.',
-  guideCompareOnly: 'Compáralo con el largo real y anota los dos números.',
-  guideRepeat: 'Repetir la prueba',
+  guideCompare: 'Compáralo con el largo real.',
+  guideError: 'Error de calibración',
+  guideGood: 'Las medidas C y D son correctas.',
+  guideAdjust:
+    'Repite la comprobación. Si sale parecido, cambia las medidas guardadas a C = {right} mm y D = {top} mm.',
+  guideRepeat: 'Repetir la comprobación',
 };
