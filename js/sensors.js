@@ -2,14 +2,15 @@
 import { wrap, deviceAxes, screenAxes } from './math.js';
 import { has } from './dom.js';
 
+/** The latest reading from each sensor. Other modules only read it. */
 export const state = {
   axes: null, // smoothed device axes in world coordinates
   angles: null, // raw alpha, beta, gamma
   hasNorth: false, // false when the sensors only give relative rotation
-  orientationTime: 0,
-  position: null,
+  orientationTime: 0, // performance.now() of the last orientation reading
+  position: null, // the last GeolocationPosition
   positionProblem: 'waiting', // why there is no current fix, or null when there is one
-  motion: null,
+  motion: null, // the last DeviceMotionEvent
 };
 
 let onChange = () => {};

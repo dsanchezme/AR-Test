@@ -23,16 +23,18 @@ const fakeWebXR = () => {
       this.renderState = state;
     }
     async requestReferenceSpace() {
-      return {};
+      return (window.xrSpace = new EventTarget());
     }
     requestAnimationFrame(callback) {
       this.timer = setTimeout(() => {
-        this.z = Math.min(2, this.z + 0.1);
-        const matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, this.z, 1];
-        const inverse = { matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -this.z, 1] };
+        const at = window.xrPosition;
+        this.z = at ? at[2] : Math.min(2, this.z + 0.1);
+        const [x, y] = at ?? [0, 0];
+        const matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, this.z, 1];
+        const inverse = { matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -this.z, 1] };
         const projectionMatrix = [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0];
         const views = [{ projectionMatrix, transform: { matrix, inverse } }];
-        callback(0, { getViewerPose: () => ({ emulatedPosition: false, views }) });
+        callback(0, { getViewerPose: () => ({ emulatedPosition: !!window.xrLost, views }) });
       }, 16);
     }
     async end() {
@@ -74,6 +76,7 @@ test('camera AR opens with the compass and closes', async ({ page }) => {
   await page.click('#open-ar');
   await expect(page.locator('#ar-heading')).toHaveText('90° East');
   await expect(page.locator('#camera')).toBeVisible();
+  await expect(page.locator('#measure')).toBeHidden();
   await page.click('#close-ar');
   await expect(page.locator('#ar')).toBeHidden();
 });
@@ -91,6 +94,49 @@ test('tracked AR measures movement in compass directions', async ({ page }) => {
   await expect(page.locator('#ar')).toBeHidden();
   await page.click('#open-ar');
   await expect(page.locator('#ar')).toBeVisible();
+});
+
+test('tape measure gives the straight line between two taps', async ({ page }) => {
+  await page.addInitScript(fakeWebXR);
+  await page.goto('/');
+  await page.click('#start');
+  await page.evaluate(() => (window.xrPosition = [0, 0, 0]));
+  await page.click('#open-ar');
+  const move = (position) => page.evaluate((p) => (window.xrPosition = p), position);
+  const button = page.locator('#measure');
+  const value = page.locator('#measure-value');
+
+  await expect(button).toHaveText('Set start');
+  await button.click();
+  await move([0.3, 0, 0.4]);
+  await expect(value).toHaveText('50 cm');
+  // A detour does not add to the result.
+  await move([5, 0, 5]);
+  await move([1.2, -0.9, 0]);
+  await expect(value).toHaveText('1.50 m');
+  await expect(page.locator('#measure-parts')).toHaveText('1.20 m along the floor, 90 cm down');
+  await button.click();
+  await expect(button).toHaveText('Measure again');
+  await move([3, 0, 3]);
+  await expect(page.locator('#ar-moved')).toContainText('4.24 m');
+  await expect(value).toHaveText('1.50 m');
+  await button.click();
+  await expect(button).toHaveText('Set start');
+  await expect(value).toBeHidden();
+});
+
+test('tape measure waits for tracking and drops a measurement when tracking restarts', async ({ page }) => {
+  await page.addInitScript(fakeWebXR);
+  await page.goto('/');
+  await page.click('#start');
+  await page.evaluate(() => (window.xrLost = true));
+  await page.click('#open-ar');
+  await expect(page.locator('#measure')).toBeDisabled();
+  await page.evaluate(() => (window.xrLost = false));
+  await page.click('#measure');
+  await expect(page.locator('#measure')).toHaveText('Set end');
+  await page.evaluate(() => window.xrSpace.dispatchEvent(new Event('reset')));
+  await expect(page.locator('#measure')).toHaveText('Set start');
 });
 
 test('falls back to the camera when WebXR does not start', async ({ page }) => {
