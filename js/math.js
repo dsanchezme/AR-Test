@@ -6,8 +6,8 @@ export const wrap = (deg) => ((deg % 360) + 360) % 360;
 /** Dot product of two 3D vectors. */
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-const NAMES = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
-/** The nearest of eight compass names for a heading in degrees. */
+const NAMES = ['north', 'northEast', 'east', 'southEast', 'south', 'southWest', 'west', 'northWest'];
+/** The text key of the nearest of eight compass names, for a heading in degrees. */
 export const cardinal = (deg) => NAMES[Math.round(wrap(deg) / 45) % 8];
 
 /**

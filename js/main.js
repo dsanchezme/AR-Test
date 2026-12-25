@@ -1,5 +1,6 @@
 // Connects the page's buttons to the sensors, the readings and the AR view.
-import { $, set, has } from './dom.js';
+import { $, has } from './dom.js';
+import { say, translatePage, setUpLanguageSwitch } from './i18n.js';
 import { state, startSensors } from './sensors.js';
 import { drawDial, requestRender } from './readings.js';
 import { setUpPhoneForm } from './phone.js';
@@ -20,21 +21,13 @@ async function start() {
 
 function explainMissingSensors(orientation, motion) {
   if (!state.axes) {
-    set('cardinal', 'No compass');
+    say('cardinal', 'compassMissing');
     $('orientation-note').hidden = false;
-    set(
-      'orientation-note',
-      orientation === 'granted'
-        ? 'This device is not sending orientation data. Open the page on a phone.'
-        : 'Motion sensors are blocked. Allow them for this site in your browser settings, then reload.',
-    );
+    say('orientation-note', orientation === 'granted' ? 'orientationMissing' : 'orientationBlocked');
   }
   if (!has(state.motion?.accelerationIncludingGravity?.x)) {
     $('motion-note').hidden = false;
-    set(
-      'motion-note',
-      motion === 'granted' ? 'This device is not sending motion data.' : 'Motion sensors are blocked for this site.',
-    );
+    say('motion-note', motion === 'granted' ? 'motionMissing' : 'motionBlocked');
   }
 }
 
@@ -45,5 +38,7 @@ $('find-lens').addEventListener('click', findLens);
 $('lens-close').addEventListener('click', () => $('lens-finder').close());
 $('close-ar').addEventListener('click', () => closeAR());
 drawDial();
+translatePage();
+setUpLanguageSwitch(requestRender);
 setUpPhoneForm();
 describeAR();

@@ -175,7 +175,37 @@ test('tape measure starts from the chosen side of the phone', async ({ page }) =
   await expect(page.locator('#sides')).toBeHidden();
 });
 
+test('switches between English and Spanish and remembers the choice', async ({ page }) => {
+  await page.addInitScript(fakeWebXR);
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#start')).toHaveText('Start sensors');
+  await page.click('#start');
+  await sendSensors(page, { alpha: 90, beta: 80, gamma: 0 });
+  await expect(page.locator('#cardinal')).toHaveText('West');
+
+  await page.getByText('Español').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.locator('#cardinal')).toHaveText('Oeste');
+  await expect(page.locator('#card')).toContainText('O');
+  await expect(page.locator('#phone-status')).toContainText('Sin guardar');
+  await expect(page.locator('#ar-note')).toContainText('medir una distancia');
+  await expect(page.locator('#lat')).toHaveText('4.598100°');
+  await expect(page.locator('#gravity td').nth(1)).toHaveText('9,8');
+
+  await page.click('#open-ar');
+  await expect(page.locator('#ar-moved')).toContainText('1,90 m al este');
+  await expect(page.locator('#measure-hint')).toContainText('borde izquierdo');
+  await page.click('#close-ar');
+
+  await page.reload();
+  await expect(page.locator('#start')).toHaveText('Activar sensores');
+  await page.getByText('English').click();
+  await expect(page.locator('#start')).toHaveText('Start sensors');
+});
+
 test.describe('guided test in Spanish', () => {
+  test.use({ locale: 'es-CO' });
   // The camera is 50 mm from the left side and 20 mm from the top of a 70 by 150 mm phone.
   const open = async (page, entered) => {
     await page.addInitScript(fakeWebXR);
@@ -216,9 +246,9 @@ test.describe('guided test in Spanish', () => {
     await expect(button).toHaveText('Repetir la prueba');
     await page.click('#close-ar');
 
-    // The normal AR view is back in English afterwards.
+    // The normal AR view is back afterwards.
     await page.click('#open-ar');
-    await expect(page.locator('#close-ar')).toHaveText('Close AR');
+    await expect(page.locator('#close-ar')).toHaveText('Cerrar AR');
     await expect(page.locator('.hud')).toBeVisible();
   });
 

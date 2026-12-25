@@ -1,5 +1,6 @@
 // Finds out which lens the browser uses: the person covers one at a time until the picture goes blank.
-import { $, set } from './dom.js';
+import { $ } from './dom.js';
+import { say } from './i18n.js';
 
 const MIN_DETAIL = 3; // below this the scene is too plain or dark to notice a covered lens
 const COVERED = 0.3; // share of the normal detail that counts as covered
@@ -58,13 +59,13 @@ export function createLensSearch() {
   };
 }
 
+// The text key for each step.
 const INSTRUCTIONS = {
-  aim: 'Point the back of the phone at something bright with plenty of detail, such as a bookshelf or a printed page.',
-  cover:
-    'Keep the phone still. Press a fingertip on one lens for two seconds, starting with the top one. If the phone does not vibrate, lift your finger and try the next lens.',
-  lift: 'Found it. Remember that lens, then lift your finger.',
-  again: 'Cover the same lens once more to confirm.',
-  done: 'Confirmed. This is the main camera. Measure C and D from the centre of this lens.',
+  aim: 'lensAim',
+  cover: 'lensCover',
+  lift: 'lensLift',
+  again: 'lensAgain',
+  done: 'lensDone',
 };
 
 // Phones list their main rear camera as number 0. AR uses that one too.
@@ -86,8 +87,8 @@ export async function findLens() {
   let stream = null;
   let timer = null;
   dialog.dataset.step = '';
-  set('lens-step', 'Opening the camera.');
-  set('lens-close', 'Cancel');
+  say('lens-step', 'lensOpening');
+  say('lens-close', 'lensCancel');
   dialog.showModal();
   // Covers the button and the phone's back gesture alike.
   dialog.addEventListener(
@@ -103,7 +104,7 @@ export async function findLens() {
   try {
     stream = await openMainCamera();
   } catch {
-    set('lens-step', 'The camera could not be opened. Allow camera access for this site and try again.');
+    say('lens-step', 'arCameraFailed');
     return;
   }
   if (!dialog.open) {
@@ -122,11 +123,11 @@ export async function findLens() {
     const step = search(pictureDetail(context.getImageData(0, 0, WIDTH, HEIGHT)), performance.now());
     if (step === dialog.dataset.step) return;
     dialog.dataset.step = step;
-    set('lens-step', INSTRUCTIONS[step]);
+    say('lens-step', INSTRUCTIONS[step]);
     if (step === 'lift') navigator.vibrate?.(300);
     if (step === 'done') {
       navigator.vibrate?.([150, 100, 150]);
-      set('lens-close', 'Enter the sizes');
+      say('lens-close', 'lensContinue');
       clearInterval(timer);
     }
   }, 100);

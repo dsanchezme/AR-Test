@@ -9,38 +9,37 @@
   </head>
   <body>
     <main>
+      <div id="languages" role="radiogroup" data-i18n-label="language">
+        <label><input type="radio" name="language" value="en" /><span lang="en">English</span></label>
+        <label><input type="radio" name="language" value="es" /><span lang="es">Español</span></label>
+      </div>
+
       <section id="intro">
-        <h1>Where is this phone, and which way is it facing?</h1>
-        <p>
-          Shows live GPS position, compass direction, tilt and motion. Your phone will ask for permission. The readings
-          stay on this phone.
-        </p>
-        <button id="start" class="primary">Start sensors</button>
+        <h1 data-i18n="introTitle"></h1>
+        <p data-i18n="introText"></p>
+        <button id="start" class="primary" data-i18n="start"></button>
       </section>
 
       <div id="live" hidden>
-        <section class="compass" aria-label="Compass">
+        <section class="compass" data-i18n-label="compass">
           <svg id="dial" viewBox="-100 -100 200 200" aria-hidden="true">
             <g id="card"></g>
             <path class="lubber" d="M0-99l6 11h-12z" />
           </svg>
           <div class="heading">
             <strong id="heading">–</strong>
-            <span id="cardinal">Waiting for compass</span>
+            <span id="cardinal" data-i18n="compassWaiting"></span>
           </div>
         </section>
         <p id="orientation-note" class="note" hidden></p>
 
-        <button id="open-ar" class="primary">Open AR view</button>
+        <button id="open-ar" class="primary" data-i18n="openAR"></button>
         <p id="ar-note" class="note"></p>
 
         <details id="phone" hidden>
-          <summary>Set phone size for measuring</summary>
-          <p>
-            Turn the phone over, camera at the top, and measure the back in millimetres. Include the case if you use
-            one.
-          </p>
-          <svg viewBox="0 0 220 230" role="img" aria-label="Back of a phone, showing the four sizes A to D">
+          <summary data-i18n="phoneTitle"></summary>
+          <p data-i18n="phoneIntro"></p>
+          <svg viewBox="0 0 220 230" role="img" data-i18n-label="phonePicture">
             <rect class="body" x="50" y="40" width="100" height="180" rx="12" />
             <circle class="lens" cx="76" cy="72" r="7" />
             <path d="M50 24h100M50 18v12M150 18v12M176 40v180M170 40h12M170 220h12M76 72h74M76 40v32" />
@@ -49,108 +48,111 @@
             <text x="114" y="90">C</text>
             <text x="64" y="58">D</text>
           </svg>
-          <p>More than one lens on the back? Find out which one to measure from.</p>
-          <button id="find-lens" type="button" class="secondary">Find the main camera</button>
+          <p data-i18n="phoneLenses"></p>
+          <button id="find-lens" type="button" class="secondary" data-i18n="lensTitle"></button>
           <form id="phone-form">
-            <label>A. Width <input id="width" type="number" inputmode="decimal" step="any" min="1" required /></label>
-            <label>B. Height <input id="height" type="number" inputmode="decimal" step="any" min="1" required /></label>
             <label
-              >C. Main camera's centre to the right side
+              ><span data-i18n="phoneWidth"></span>
+              <input id="width" type="number" inputmode="decimal" step="any" min="1" required
+            /></label>
+            <label
+              ><span data-i18n="phoneHeight"></span>
+              <input id="height" type="number" inputmode="decimal" step="any" min="1" required
+            /></label>
+            <label
+              ><span data-i18n="phoneCameraRight"></span>
               <input id="cameraRight" type="number" inputmode="decimal" step="any" min="0" required
             /></label>
             <label
-              >D. Main camera's centre to the top
+              ><span data-i18n="phoneCameraTop"></span>
               <input id="cameraTop" type="number" inputmode="decimal" step="any" min="0" required
             /></label>
-            <button class="primary">Save size</button>
+            <button class="primary" data-i18n="phoneSave"></button>
           </form>
           <p id="phone-status" class="note" role="status"></p>
         </details>
 
-        <details id="guide" lang="es" hidden>
-          <summary>Prueba guiada en español</summary>
-          <p>Comprueba las medidas de tu teléfono y mide un objeto. Toma unos dos minutos. Antes de empezar:</p>
+        <details id="guide" hidden>
+          <summary data-i18n="guideTitle"></summary>
+          <p data-i18n="guideIntro"></p>
           <ol>
-            <li>Desactiva la rotación automática del teléfono.</li>
-            <li>
-              Pon un lápiz con la punta hacia arriba en un vaso pesado, sobre una mesa. No debe moverse. Deja espacio
-              libre a los dos lados.
-            </li>
-            <li>Busca un objeto recto de 1 a 2 metros, como una mesa, y mídelo con una cinta métrica.</li>
-            <li>Enciende la luz y no tapes la cámara con la mano durante la prueba.</li>
+            <li data-i18n="guidePrepareRotation"></li>
+            <li data-i18n="guidePreparePencil"></li>
+            <li data-i18n="guidePrepareObject"></li>
+            <li data-i18n="guidePrepareLight"></li>
           </ol>
-          <p id="guide-note" class="note">Primero guarda las medidas en «Set phone size for measuring».</p>
-          <button id="open-guide" class="primary">Empezar la prueba</button>
+          <p id="guide-note" class="note" data-i18n="guideNeedsSize"></p>
+          <button id="open-guide" class="primary" data-i18n="guideOpen"></button>
         </details>
 
         <section>
-          <h2>Position</h2>
-          <p id="position-note" class="note">Waiting for GPS. This can take up to a minute indoors.</p>
+          <h2 data-i18n="position"></h2>
+          <p id="position-note" class="note" data-i18n="gpsWaiting"></p>
           <dl>
             <div>
-              <dt>Latitude</dt>
+              <dt data-i18n="latitude"></dt>
               <dd id="lat">–</dd>
             </div>
             <div>
-              <dt>Longitude</dt>
+              <dt data-i18n="longitude"></dt>
               <dd id="lon">–</dd>
             </div>
             <div>
-              <dt>Accuracy</dt>
+              <dt data-i18n="accuracy"></dt>
               <dd id="acc">–</dd>
             </div>
             <div>
-              <dt>Altitude</dt>
+              <dt data-i18n="altitude"></dt>
               <dd id="alt">–</dd>
             </div>
             <div>
-              <dt>Speed</dt>
+              <dt data-i18n="speed"></dt>
               <dd id="speed">–</dd>
             </div>
             <div>
-              <dt>Direction of travel</dt>
+              <dt data-i18n="course"></dt>
               <dd id="course">–</dd>
             </div>
             <div>
-              <dt>Last fix</dt>
+              <dt data-i18n="lastFix"></dt>
               <dd id="fix">–</dd>
             </div>
           </dl>
-          <a id="map" target="_blank" rel="noopener noreferrer" hidden>Open in Google Maps</a>
+          <a id="map" target="_blank" rel="noopener noreferrer" hidden data-i18n="openMap"></a>
         </section>
 
         <section>
-          <h2>Orientation</h2>
+          <h2 data-i18n="orientation"></h2>
           <dl>
             <div>
-              <dt>How it is held</dt>
+              <dt data-i18n="posture"></dt>
               <dd id="posture">–</dd>
             </div>
             <div>
-              <dt>Camera above horizon</dt>
+              <dt data-i18n="elevation"></dt>
               <dd id="elevation">–</dd>
             </div>
             <div>
-              <dt>Front/back tilt (beta)</dt>
+              <dt data-i18n="beta"></dt>
               <dd id="beta">–</dd>
             </div>
             <div>
-              <dt>Left/right tilt (gamma)</dt>
+              <dt data-i18n="gamma"></dt>
               <dd id="gamma">–</dd>
             </div>
             <div>
-              <dt>Rotation (alpha)</dt>
+              <dt data-i18n="alpha"></dt>
               <dd id="alpha">–</dd>
             </div>
             <div>
-              <dt>Screen</dt>
+              <dt data-i18n="screen"></dt>
               <dd id="screen">–</dd>
             </div>
           </dl>
         </section>
 
         <section>
-          <h2>Motion</h2>
+          <h2 data-i18n="motion"></h2>
           <p id="motion-note" class="note" hidden></p>
           <table>
             <thead>
@@ -163,19 +165,19 @@
             </thead>
             <tbody>
               <tr id="accel">
-                <th scope="row">Acceleration <small>m/s²</small></th>
+                <th scope="row"><span data-i18n="acceleration"></span> <small>m/s²</small></th>
                 <td>–</td>
                 <td>–</td>
                 <td>–</td>
               </tr>
               <tr id="gravity">
-                <th scope="row">With gravity <small>m/s²</small></th>
+                <th scope="row"><span data-i18n="withGravity"></span> <small>m/s²</small></th>
                 <td>–</td>
                 <td>–</td>
                 <td>–</td>
               </tr>
               <tr id="spin">
-                <th scope="row">Rotation <small>°/s</small></th>
+                <th scope="row"><span data-i18n="rotation"></span> <small>°/s</small></th>
                 <td>–</td>
                 <td>–</td>
                 <td>–</td>
@@ -187,10 +189,10 @@
     </main>
 
     <dialog id="lens-finder" aria-labelledby="lens-title">
-      <h2 id="lens-title">Find the main camera</h2>
+      <h2 id="lens-title" data-i18n="lensTitle"></h2>
       <video id="lens-video" playsinline muted></video>
       <p id="lens-step" role="status"></p>
-      <button id="lens-close" class="primary">Cancel</button>
+      <button id="lens-close" class="primary" data-i18n="lensCancel"></button>
     </dialog>
 
     <div id="ar" hidden>
@@ -198,7 +200,7 @@
       <canvas id="overlay"></canvas>
       <div class="hud">
         <strong id="ar-heading">–</strong>
-        <span id="ar-position">Waiting for GPS</span>
+        <span id="ar-position" data-i18n="arGpsWaiting"></span>
         <span id="ar-moved"></span>
       </div>
       <div class="controls">
@@ -207,15 +209,15 @@
           <span id="measure-parts" hidden></span>
           <span id="measure-hint"></span>
           <fieldset id="sides">
-            <legend>Side touching the object</legend>
-            <label><input type="radio" name="side" value="left" checked /><span>Left</span></label>
-            <label><input type="radio" name="side" value="right" /><span>Right</span></label>
-            <label><input type="radio" name="side" value="top" /><span>Top</span></label>
-            <label><input type="radio" name="side" value="bottom" /><span>Bottom</span></label>
+            <legend data-i18n="measureSides"></legend>
+            <label><input type="radio" name="side" value="left" checked /><span data-i18n="left"></span></label>
+            <label><input type="radio" name="side" value="right" /><span data-i18n="right"></span></label>
+            <label><input type="radio" name="side" value="top" /><span data-i18n="top"></span></label>
+            <label><input type="radio" name="side" value="bottom" /><span data-i18n="bottom"></span></label>
           </fieldset>
-          <button id="measure" class="primary">Set start</button>
+          <button id="measure" class="primary" data-i18n="measureStart"></button>
         </div>
-        <button id="close-ar">Close AR</button>
+        <button id="close-ar" data-i18n="closeAR"></button>
       </div>
     </div>
     <script type="module" src="js/main.js"></script>

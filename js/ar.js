@@ -1,6 +1,7 @@
 // The AR view. Uses WebXR where available, otherwise the camera plus the compass.
 import { wrap, dot, cardinal, headingOf, xrToWorld, headingToward } from './math.js';
-import { $, set, num, degrees } from './dom.js';
+import { $, set, num, direction, coordinate } from './dom.js';
+import { t, say } from './i18n.js';
 import { createMeasure } from './measure.js';
 import { state, viewAxes } from './sensors.js';
 
@@ -14,7 +15,7 @@ let trackingSupported = false;
 const DIRECTIONS = Array.from({ length: 24 }, (_, i) => ({
   heading: i * 15,
   vector: headingToward(i * 15),
-  label: i % 3 ? `${i * 15}°` : cardinal(i * 15),
+  name: i % 3 ? null : cardinal(i * 15), // text key, for the eight main directions
 }));
 
 function beginOverlay() {
@@ -50,7 +51,7 @@ function drawHorizon(project) {
   }
   ctx.stroke();
   ctx.textAlign = 'center';
-  for (const { heading, vector, label } of DIRECTIONS) {
+  for (const { heading, vector, name } of DIRECTIONS) {
     const p = project(vector);
     if (!p) continue;
     const major = heading % 45 === 0;
@@ -59,7 +60,7 @@ function drawHorizon(project) {
     ctx.arc(p.x, p.y, major ? 7 : 3, 0, 7);
     ctx.fill();
     ctx.font = `600 ${major ? 20 : 14}px system-ui, sans-serif`;
-    ctx.fillText(label, p.x, p.y - 16);
+    ctx.fillText(name ? t(name) : `${heading}°`, p.x, p.y - 16);
   }
   ctx.shadowBlur = 0;
 }
@@ -91,10 +92,10 @@ function drawTape(a, b, eyeToScreen, finished) {
 }
 
 function updateHud(heading, moved) {
-  set('ar-heading', heading === null ? 'Waiting for compass' : `${degrees(heading)} ${cardinal(heading)}`);
+  set('ar-heading', heading === null ? t('compassWaiting') : direction(heading));
   if (state.position) {
     const c = state.position.coords;
-    set('ar-position', `${num(c.latitude, 6)}, ${num(c.longitude, 6)} (±${num(c.accuracy, 0, ' m')})`);
+    set('ar-position', `${coordinate(c.latitude)}, ${coordinate(c.longitude)} (±${num(c.accuracy, 0, ' m')})`);
   }
   set('ar-moved', moved);
 }
@@ -109,7 +110,7 @@ async function startCameraAR() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
   } catch {
-    if (ar === session) closeAR('The camera could not be opened. Allow camera access for this site and try again.');
+    if (ar === session) closeAR('arCameraFailed');
     return;
   }
   if (ar !== session) {
@@ -253,18 +254,16 @@ function runTrackedAR(xr, gl, space, measure) {
         ctx.arc(pin.x, pin.y, 10, 0, 7);
         ctx.fill();
         ctx.font = '600 16px system-ui, sans-serif';
-        ctx.fillText('Opened here', pin.x, pin.y - 18);
+        ctx.fillText(t('openedHere'), pin.x, pin.y - 18);
       }
 
       const delta = camera.map((v, i) => v - origin[i]);
       const [e, n, u] = xrToWorld(delta, offset);
-      const part = (v, plus, minus) => `${Math.abs(v).toFixed(2)} m ${v < 0 ? minus : plus}`;
-      set(
-        'ar-moved',
-        north
-          ? `Since opening: ${part(e, 'east', 'west')}, ${part(n, 'north', 'south')}, ${part(u, 'up', 'down')}`
-          : `Since opening: ${Math.hypot(...delta).toFixed(2)} m`,
-      );
+      const part = (v, plus, minus) => t(v < 0 ? minus : plus, { distance: num(Math.abs(v), 2, ' m') });
+      const moved = north
+        ? [part(e, 'movedEast', 'movedWest'), part(n, 'movedNorth', 'movedSouth'), part(u, 'movedUp', 'movedDown')]
+        : [num(Math.hypot(...delta), 2, ' m')];
+      set('ar-moved', t('sinceOpening', { distance: moved.join(', ') }));
 
       measure.update(m);
     }
@@ -300,26 +299,21 @@ function runTrackedAR(xr, gl, space, measure) {
   xr.requestAnimationFrame(onFrame);
 }
 
-/** Closes whichever AR view is open and releases the camera. `message` is shown under the AR button. */
+/** Closes whichever AR view is open and releases the camera. The text with the key `message` is shown under the AR button. */
 export function closeAR(message) {
   const running = ar;
   ar = null;
   running?.stop?.();
   $('ar').hidden = true;
   $('ar').classList.remove('xr');
-  if (message) set('ar-note', message);
+  if (message) say('ar-note', message);
 }
 
 /** Works out which kind of AR this browser has and explains it under the button. */
 export async function describeAR() {
   trackingSupported = (await navigator.xr?.isSessionSupported('immersive-ar').catch(() => false)) ?? false;
   $('phone').hidden = $('guide').hidden = !trackingSupported;
-  set(
-    'ar-note',
-    trackingSupported
-      ? 'Shows compass directions over the camera and lets you measure a distance by moving the phone.'
-      : 'Shows compass directions over the camera. This browser cannot measure movement in AR; Chrome on an ARCore phone can.',
-  );
+  say('ar-note', trackingSupported ? 'arTracked' : 'arCamera');
 }
 
 let opening = false;

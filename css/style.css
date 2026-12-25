@@ -169,9 +169,6 @@ th[scope='row'] {
 thead td {
   width: 46%;
 }
-#screen {
-  text-transform: capitalize;
-}
 small {
   white-space: nowrap;
 }
@@ -405,4 +402,39 @@ small {
 }
 #ar.flipped .controls {
   transform: rotate(180deg);
+}
+
+#languages {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+#languages input {
+  position: absolute;
+  opacity: 0;
+}
+#languages span {
+  display: grid;
+  place-content: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--action);
+  color: var(--action);
+  cursor: pointer;
+}
+#languages label:first-child span {
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+#languages label:last-child span {
+  border-left: 0;
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+#languages input:checked + span {
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 600;
+}
+#languages input:focus-visible + span {
+  outline: 3px solid var(--north);
+  outline-offset: 2px;
 }
