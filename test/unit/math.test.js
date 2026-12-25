@@ -12,6 +12,9 @@ import {
   sideOffset,
   cameraCorrection,
   wrap,
+  steadyPoint,
+  chooseHit,
+  hasDrifted,
 } from '../../js/math.js';
 
 const heading = (a, b, g, angle = 0) => headingOf(screenAxes(deviceAxes(a, b, g), angle));
@@ -84,4 +87,26 @@ test('the camera position is recovered from one mark touched upright and upside 
   const upright = { side: [x - trueX, y - trueY, 0], right: [1, 0, 0], up: [0, 1, 0] };
   const corrected = cameraCorrection(entered, upright, [trueX - x, trueY - y, 0]);
   assert.deepEqual(corrected, { cameraRight: 50, cameraTop: 20 });
+});
+
+test('steadyPoint combines steady readings and rejects a moving phone', () => {
+  const steady = Array.from({ length: 9 }, (_, i) => [1 + (i % 3) * 0.001, 0, -1]);
+  assert.deepEqual(steadyPoint(steady, 1), [1.001, 0, -1]);
+  assert.equal(steadyPoint(steady.slice(0, 5), 1), null);
+  assert.equal(steadyPoint([...steady, [1.05, 0, -1]], 1), null);
+});
+
+test('chooseHit prefers a surface unless a detail is clearly in front of it', () => {
+  const camera = [0, 0, 0];
+  assert.deepEqual(chooseHit(camera, [0, 0, -2], [0, 0, -1.95]), [0, 0, -2]);
+  assert.deepEqual(chooseHit(camera, [0, 0, -5], [0, 0, -2]), [0, 0, -2]);
+  assert.deepEqual(chooseHit(camera, null, [0, 0, -2]), [0, 0, -2]);
+  assert.equal(chooseHit(camera, null, null), null);
+});
+
+test('hasDrifted allows small corrections', () => {
+  assert.equal(hasDrifted(0.12, 0.13), false);
+  assert.equal(hasDrifted(0.12, 0.15), true);
+  assert.equal(hasDrifted(2, 2.08), false);
+  assert.equal(hasDrifted(2, 1.85), true);
 });

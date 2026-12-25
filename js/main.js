@@ -5,6 +5,7 @@ import { state, startSensors } from './sensors.js';
 import { drawDial, requestRender } from './readings.js';
 import { setUpPhoneForm } from './phone.js';
 import { createGuide } from './guide.js';
+import { createAim, AIM_FEATURES } from './aim.js';
 import { findLens } from './lens.js';
 import { openAR, closeAR, describeAR } from './ar.js';
 
@@ -32,6 +33,7 @@ function explainMissingSensors(orientation, motion) {
 }
 
 $('start').addEventListener('click', start, { once: true });
+$('open-aim').addEventListener('click', () => openAR(createAim, { features: AIM_FEATURES, failed: 'aimNotStarted' }));
 $('open-ar').addEventListener('click', () => openAR());
 $('open-guide-object').addEventListener('click', () => openAR(() => createGuide('object')));
 $('open-guide-check').addEventListener('click', () => openAR(() => createGuide('check')));

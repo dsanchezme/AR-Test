@@ -65,25 +65,18 @@ function drawHorizon(project) {
   ctx.shadowBlur = 0;
 }
 
-// Draws the measured line between two points in camera space, cutting off any part behind the camera.
-function drawTape(a, b, eyeToScreen, finished) {
-  const clip = (p, q) => {
-    if (p[2] <= NEAR || q[2] > NEAR) return p;
-    const t = (NEAR - p[2]) / (q[2] - p[2]);
-    return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, NEAR];
-  };
-  const from = eyeToScreen(clip(a, b)),
-    to = eyeToScreen(clip(b, a));
+function drawTape(view, tool) {
+  const line = view.line(tool.start, tool.end);
   ctx.strokeStyle = ctx.fillStyle = '#ffd23f';
   ctx.lineWidth = 4;
-  if (from && to) {
+  if (line) {
     ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x, to.y);
+    ctx.moveTo(line.from.x, line.from.y);
+    ctx.lineTo(line.to.x, line.to.y);
     ctx.stroke();
   }
-  for (const point of finished ? [a, b] : [a]) {
-    const p = eyeToScreen(point);
+  for (const point of tool.finished ? [tool.start, tool.end] : [tool.start]) {
+    const p = view.point(point);
     if (!p) continue;
     ctx.beginPath();
     ctx.arc(p.x, p.y, 8, 0, 7);
@@ -148,29 +141,33 @@ async function startCameraAR() {
 
 /* AR with WebXR: also tracks how far the phone has moved, in metres. Chrome on Android. */
 
-async function startTrackedAR(createTool) {
+async function startTrackedAR(createTool, { features = [], failed } = {}) {
   $('ar').hidden = false; // the overlay root has to be visible when the session starts
   $('ar').classList.add('xr');
   let xr;
   try {
     xr = await navigator.xr.requestSession('immersive-ar', {
-      requiredFeatures: ['dom-overlay'],
+      requiredFeatures: ['dom-overlay', ...features],
+      optionalFeatures: ['anchors'],
       domOverlay: { root: $('ar') },
     });
     const gl = document.createElement('canvas').getContext('webgl', { xrCompatible: true, alpha: true });
     await xr.updateRenderState({ baseLayer: new XRWebGLLayer(xr, gl) });
     const space = await xr.requestReferenceSpace('local');
-    runTrackedAR(xr, gl, space, createTool());
+    runTrackedAR(xr, gl, space, createTool(xr));
   } catch (error) {
-    console.warn('WebXR did not start, using the camera view instead', error);
+    console.warn('WebXR did not start', error);
     await xr?.end().catch(() => {});
     $('ar').classList.remove('xr');
-    await startCameraAR();
+    if (failed) closeAR(failed, 'aim-note');
+    else await startCameraAR();
   }
 }
 
-// `measure` is the tape measure or the guided test.
-function runTrackedAR(xr, gl, space, measure) {
+// `tool` is the camera measuring tool, the tape measure or a guided test. All have `update` and `restart`.
+// A tool with `draw` draws itself. The others have `start`, `end` and `finished`, and `tap` for their button.
+function runTrackedAR(xr, gl, space, tool) {
+  const panel = tool.panel ?? 'measure-panel';
   let origin = null; // where the phone was when AR opened
   let north = null; // running average of the compass heading of the WebXR -z axis
   let trail = [];
@@ -194,8 +191,10 @@ function runTrackedAR(xr, gl, space, measure) {
     const pose = frame.getViewerPose(space);
     if (!pose || pose.emulatedPosition) {
       set('ar-moved', '');
-      measure.update(null);
-      if (!pose) return;
+      if (!pose) {
+        tool.update(null);
+        return;
+      }
     }
 
     const view = pose.views[0];
@@ -219,6 +218,29 @@ function runTrackedAR(xr, gl, space, measure) {
     };
 
     const toScreen = (x, y, z, w) => eyeToScreen(toEye(x, y, z, w));
+
+    // Where things are on the screen, for drawing. Points are in WebXR coordinates.
+    const screenView = {
+      centre: eyeToScreen([0, 0, -1]), // what the camera points at, which can be slightly off the middle
+      point: (p) => toScreen(...p, 1),
+      // Cuts off any part of the line that is behind the camera.
+      line(a, b) {
+        const clip = (p, q) => {
+          if (p[2] <= NEAR || q[2] > NEAR) return p;
+          const part = (NEAR - p[2]) / (q[2] - p[2]);
+          return [p[0] + (q[0] - p[0]) * part, p[1] + (q[1] - p[1]) * part, NEAR];
+        };
+        const [from, to] = [toEye(...a, 1), toEye(...b, 1)];
+        const ends = { from: eyeToScreen(clip(from, to)), to: eyeToScreen(clip(to, from)) };
+        return ends.from && ends.to ? ends : null;
+      },
+    };
+
+    tool.update(pose.emulatedPosition ? null : m, frame, space);
+    if (tool.plain) {
+      tool.draw(ctx, screenView);
+      return;
+    }
 
     if (north) {
       const c = Math.cos((offset * Math.PI) / 180),
@@ -264,33 +286,31 @@ function runTrackedAR(xr, gl, space, measure) {
         ? [part(e, 'movedEast', 'movedWest'), part(n, 'movedNorth', 'movedSouth'), part(u, 'movedUp', 'movedDown')]
         : [num(Math.hypot(...delta), 2, ' m')];
       set('ar-moved', t('sinceOpening', { distance: moved.join(', ') }));
-
-      measure.update(m);
     }
-    if (measure.start && measure.end) {
-      drawTape(toEye(...measure.start, 1), toEye(...measure.end, 1), eyeToScreen, measure.finished);
-    }
+    if (tool.start && tool.end) drawTape(screenView, tool);
     updateHud(north ? wrap(xrHeading + offset) : null, $('ar-moved').textContent);
   };
 
-  const onTap = () => measure.tap();
+  const onTap = () => tool.tap?.();
   $('measure').addEventListener('click', onTap);
-  $('measure-panel').hidden = false;
-  measure.update(null);
+  $(panel).hidden = false;
+  $('ar').classList.toggle('plain', !!tool.plain);
+  tool.update(null);
   space.addEventListener('reset', () => {
     origin = null;
     trail = [];
-    measure.restart();
+    tool.restart();
   });
 
   ar = { stop: () => xr.end().catch(() => {}) };
   // Also runs when the phone's back button ends the session.
   xr.addEventListener('end', () => {
     $('measure').removeEventListener('click', onTap);
-    $('measure-panel').hidden = true;
+    $(panel).hidden = true;
     delete $('ar').dataset.side;
     delete $('ar').dataset.step;
-    $('ar').classList.remove('guided', 'flipped');
+    $('ar').classList.remove('guided', 'flipped', 'plain');
+    say('close-ar', 'closeAR');
     if (ar) {
       ar.stop = null;
       closeAR();
@@ -300,19 +320,21 @@ function runTrackedAR(xr, gl, space, measure) {
   xr.requestAnimationFrame(onFrame);
 }
 
-/** Closes whichever AR view is open and releases the camera. The text with the key `message` is shown under the AR button. */
-export function closeAR(message) {
+/** Closes whichever AR view is open and releases the camera. The text with the key `message` is shown in `note`. */
+export function closeAR(message, note = 'ar-note') {
   const running = ar;
   ar = null;
   running?.stop?.();
   $('ar').hidden = true;
   $('ar').classList.remove('xr');
-  if (message) say('ar-note', message);
+  if (message) say(note, message);
 }
 
 /** Works out which kind of AR this browser has and explains it under the button. */
 export async function describeAR() {
   trackingSupported = (await navigator.xr?.isSessionSupported('immersive-ar').catch(() => false)) ?? false;
+  $('open-aim').hidden = !trackingSupported;
+  say('aim-note', trackingSupported ? 'aimIntro' : 'aimUnsupported');
   $('phone').hidden = $('guide').hidden = !trackingSupported;
   say('ar-note', trackingSupported ? 'arTracked' : 'arCamera');
 }
@@ -321,13 +343,15 @@ let opening = false;
 
 /**
  * Opens the best AR view this browser supports. Call it from a tap.
- * `createTool` makes what tracked AR runs: the tape measure, or the guided test.
+ * `createTool` makes what tracked AR runs, from the WebXR session. `options.features` lists the WebXR
+ * features it needs. With `options.failed`, a text key, that text is shown if tracked AR does not start.
+ * Without it, the camera view opens instead.
  */
-export async function openAR(createTool = createMeasure) {
+export async function openAR(createTool = createMeasure, options) {
   if (opening || ar) return;
   opening = true;
   try {
-    await (trackingSupported ? startTrackedAR(createTool) : startCameraAR());
+    await (trackingSupported ? startTrackedAR(createTool, options) : startCameraAR());
   } finally {
     opening = false;
   }

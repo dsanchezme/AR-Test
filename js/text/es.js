@@ -93,6 +93,26 @@ export default {
   movedUp: '{distance} hacia arriba',
   movedDown: '{distance} hacia abajo',
 
+  aimOpen: 'Medir con la cámara',
+  aimIntro: 'Apunta a un extremo del objeto y luego al otro. No necesita calibración.',
+  aimUnsupported:
+    'Este navegador no puede medir con la cámara. Abre la página en Chrome, en un teléfono Android compatible con ARCore.',
+  aimNotStarted:
+    'No se pudo abrir la medición. Permite la cámara para este sitio, revisa que Servicios de Google Play para RA esté instalado e inténtalo de nuevo.',
+  aimSearching: 'Mueve el teléfono despacio de lado a lado para que reconozca el lugar.',
+  aimNoSurface: 'Aún no reconoce esa superficie. Muévete despacio alrededor, con buena luz.',
+  aimTooClose: 'Estás muy cerca. Aléjate un poco.',
+  aimTooFar: 'Estás lejos y la medida será menos exacta. Acércate si puedes.',
+  aimStart: 'Pon el punto del círculo en un extremo y pulsa +.',
+  aimEnd: 'Pon el punto del círculo en el otro extremo y pulsa +.',
+  aimHold: 'No muevas el teléfono.',
+  aimFailed: 'No se fijó el punto. Apunta otra vez, mantén el teléfono quieto y pulsa +.',
+  aimDone: 'Listo. Pulsa + para medir otra cosa.',
+  aimDrifted: 'El teléfono se desorientó. Repite las medidas marcadas con «?».',
+  aimUndo: 'Deshacer',
+  aimAdd: 'Fijar punto',
+  aimClear: 'Borrar todo',
+
   measureStart: 'Fijar inicio',
   measureEnd: 'Fijar final',
   measureAgain: 'Medir otra vez',
@@ -141,7 +161,7 @@ export default {
   lensCancel: 'Cancelar',
   lensContinue: 'Escribir las medidas',
 
-  guideTitle: 'Prueba guiada',
+  guideTitle: 'Medir tocando con el teléfono',
   guideObjectTitle: 'Medir un objeto',
   guideObjectIntro: 'Sirve cualquier objeto recto, como una mesa o una puerta. Son 2 pasos.',
   guideObjectOpen: 'Empezar a medir',
