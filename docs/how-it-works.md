@@ -8,6 +8,7 @@ The page is plain HTML, CSS and JavaScript modules. The browser loads the files 
 | `js/sensors.js`  | Asks for permission, reads the sensors, keeps the latest values     |
 | `js/readings.js` | Shows those values on the main page                                 |
 | `js/ar.js`       | The AR view                                                         |
+| `js/measure.js`  | The tape measure in the AR view                                     |
 | `js/math.js`     | Direction maths, with no browser calls, so it can be tested in Node |
 | `js/dom.js`      | Small page and number formatting helpers                            |
 
@@ -26,6 +27,10 @@ The page is plain HTML, CSS and JavaScript modules. The browser loads the files 
 All directions use one set of world axes: east, north, up. The three orientation angles become the phone's axes in that world, corrected for screen rotation.
 
 Which way is a phone "facing"? Lying flat, it is where the top edge points. Held upright, it is where the rear camera points. Adding those two directions gives a heading that changes smoothly from one case to the other.
+
+## Measuring
+
+The tape measure stores the phone's WebXR position at each tap and takes the straight line between them. It needs neither the compass nor GPS. A point can only be set while tracking works. If the browser restarts tracking, an unfinished measurement is dropped, because its start point no longer lines up.
 
 ## The two AR views
 

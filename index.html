@@ -145,7 +145,15 @@
         <span id="ar-position">Waiting for GPS</span>
         <span id="ar-moved"></span>
       </div>
-      <button id="close-ar">Close AR</button>
+      <div class="controls">
+        <div id="measure-panel" hidden>
+          <strong id="measure-value" hidden></strong>
+          <span id="measure-parts" hidden></span>
+          <span id="measure-hint"></span>
+          <button id="measure" class="primary">Set start</button>
+        </div>
+        <button id="close-ar">Close AR</button>
+      </div>
     </div>
     <script type="module" src="js/main.js"></script>
   </body>

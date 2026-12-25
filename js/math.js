@@ -49,6 +49,12 @@ export function xrToWorld([x, y, z], offset) {
   return [x * c - z * s, -x * s - z * c, y];
 }
 
+/** How far apart two WebXR points are, in metres: straight, along the floor, and in height. */
+export function separation(a, b) {
+  const [x, y, z] = b.map((v, i) => v - a[i]);
+  return { straight: Math.hypot(x, y, z), level: Math.hypot(x, z), height: y };
+}
+
 export function headingToward(degrees) {
   return [Math.sin(degrees * RAD), Math.cos(degrees * RAD), 0];
 }

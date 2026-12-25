@@ -1,9 +1,11 @@
 // The AR view. Uses WebXR where available, otherwise the camera plus the compass.
 import { wrap, dot, cardinal, headingOf, xrToWorld, headingToward } from './math.js';
 import { $, set, num, degrees } from './dom.js';
+import { createMeasure } from './measure.js';
 import { state, viewAxes } from './sensors.js';
 
 const EYE_HEIGHT = 1.2; // metres from phone to floor, a guess used to draw the trail
+const NEAR = -0.05; // closest depth that is drawn, in camera space
 const LONG_SIDE_FOV = 67; // typical rear camera, used when WebXR is not available
 const ctx = $('overlay').getContext('2d');
 let ar = null; // the running AR view, or null
@@ -60,6 +62,32 @@ function drawHorizon(project) {
     ctx.fillText(label, p.x, p.y - 16);
   }
   ctx.shadowBlur = 0;
+}
+
+// Draws the measured line between two points in camera space, cutting off any part behind the camera.
+function drawTape(a, b, eyeToScreen, finished) {
+  const clip = (p, q) => {
+    if (p[2] <= NEAR || q[2] > NEAR) return p;
+    const t = (NEAR - p[2]) / (q[2] - p[2]);
+    return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, NEAR];
+  };
+  const from = eyeToScreen(clip(a, b)),
+    to = eyeToScreen(clip(b, a));
+  ctx.strokeStyle = ctx.fillStyle = '#ffd23f';
+  ctx.lineWidth = 4;
+  if (from && to) {
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
+  for (const point of finished ? [a, b] : [a]) {
+    const p = eyeToScreen(point);
+    if (!p) continue;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 8, 0, 7);
+    ctx.fill();
+  }
 }
 
 function updateHud(heading, moved) {
@@ -144,6 +172,7 @@ function runTrackedAR(xr, gl, space) {
   let origin = null; // where the phone was when AR opened
   let north = null; // running average of the compass heading of the WebXR -z axis
   let trail = [];
+  const measure = createMeasure();
 
   // WebXR does not know where north is, so compare its heading with the compass.
   const alignNorth = (xrHeading) => {
@@ -163,7 +192,8 @@ function runTrackedAR(xr, gl, space) {
     const { width, height } = beginOverlay();
     const pose = frame.getViewerPose(space);
     if (!pose || pose.emulatedPosition) {
-      set('ar-moved', 'Finding position. Move the phone slowly and point it at the floor.');
+      set('ar-moved', '');
+      measure.update(null);
       if (!pose) return;
     }
 
@@ -175,15 +205,19 @@ function runTrackedAR(xr, gl, space) {
     alignNorth(xrHeading);
     const offset = north ? (Math.atan2(north[0], north[1]) * 180) / Math.PI : 0;
 
-    const toScreen = (x, y, z, w) => {
-      const v = view.transform.inverse.matrix,
-        p = view.projectionMatrix;
-      const eye = [0, 1, 2].map((i) => v[i] * x + v[i + 4] * y + v[i + 8] * z + v[i + 12] * w);
-      if (eye[2] > -0.05) return null;
+    const toEye = (x, y, z, w) => {
+      const v = view.transform.inverse.matrix;
+      return [0, 1, 2].map((i) => v[i] * x + v[i + 4] * y + v[i + 8] * z + v[i + 12] * w);
+    };
+    const eyeToScreen = (eye) => {
+      if (eye[2] > NEAR) return null;
+      const p = view.projectionMatrix;
       const cx = p[0] * eye[0] + p[4] * eye[1] + p[8] * eye[2];
       const cy = p[1] * eye[0] + p[5] * eye[1] + p[9] * eye[2];
       return { x: ((1 - cx / eye[2]) * width) / 2, y: ((1 + cy / eye[2]) * height) / 2 };
     };
+
+    const toScreen = (x, y, z, w) => eyeToScreen(toEye(x, y, z, w));
 
     if (north) {
       const c = Math.cos((offset * Math.PI) / 180),
@@ -219,7 +253,7 @@ function runTrackedAR(xr, gl, space) {
         ctx.arc(pin.x, pin.y, 10, 0, 7);
         ctx.fill();
         ctx.font = '600 16px system-ui, sans-serif';
-        ctx.fillText('Start', pin.x, pin.y - 18);
+        ctx.fillText('Opened here', pin.x, pin.y - 18);
       }
 
       const delta = camera.map((v, i) => v - origin[i]);
@@ -228,16 +262,35 @@ function runTrackedAR(xr, gl, space) {
       set(
         'ar-moved',
         north
-          ? `From start: ${part(e, 'east', 'west')}, ${part(n, 'north', 'south')}, ${part(u, 'up', 'down')}`
-          : `From start: ${Math.hypot(...delta).toFixed(2)} m`,
+          ? `Since opening: ${part(e, 'east', 'west')}, ${part(n, 'north', 'south')}, ${part(u, 'up', 'down')}`
+          : `Since opening: ${Math.hypot(...delta).toFixed(2)} m`,
       );
+
+      measure.update(camera);
+    }
+    if (measure.start) {
+      // The phone cannot see a line that ends at its own lens, so while measuring draw it from just below.
+      const end = measure.end ?? camera.map((v, i) => v - 0.15 * m[4 + i]);
+      drawTape(toEye(...measure.start, 1), toEye(...end, 1), eyeToScreen, !!measure.end);
     }
     updateHud(north ? wrap(xrHeading + offset) : null, $('ar-moved').textContent);
   };
 
+  const onTap = () => measure.tap();
+  $('measure').addEventListener('click', onTap);
+  $('measure-panel').hidden = false;
+  measure.update(null);
+  space.addEventListener('reset', () => {
+    origin = null;
+    trail = [];
+    measure.restart();
+  });
+
   ar = { stop: () => xr.end().catch(() => {}) };
   // Also runs when the phone's back button ends the session.
   xr.addEventListener('end', () => {
+    $('measure').removeEventListener('click', onTap);
+    $('measure-panel').hidden = true;
     if (ar) {
       ar.stop = null;
       closeAR();
@@ -262,7 +315,7 @@ export async function describeAR() {
   set(
     'ar-note',
     trackingSupported
-      ? 'Shows compass directions over the camera and measures how far you move from where you opened it.'
+      ? 'Shows compass directions over the camera and lets you measure a distance by moving the phone.'
       : 'Shows compass directions over the camera. This browser cannot measure movement in AR; Chrome on an ARCore phone can.',
   );
 }

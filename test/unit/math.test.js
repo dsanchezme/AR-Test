@@ -8,6 +8,7 @@ import {
   xrToWorld,
   headingToward,
   cardinal,
+  separation,
   wrap,
 } from '../../js/math.js';
 
@@ -38,4 +39,9 @@ test('WebXR forward maps to its compass heading', () => {
 test('cardinal names', () => {
   assert.equal(cardinal(359), 'North');
   assert.equal(cardinal(-90), 'West');
+});
+
+test('separation is the straight line, not the path', () => {
+  assert.deepEqual(separation([1, 1, 1], [4, 1, 5]), { straight: 5, level: 5, height: 0 });
+  assert.deepEqual(separation([0, 0, 0], [0, -2, 0]), { straight: 2, level: 0, height: -2 });
 });

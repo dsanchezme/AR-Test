@@ -7,9 +7,19 @@ A small web page that shows where your phone is and which way it is facing.
 - **Position:** latitude, longitude, accuracy, altitude, speed and direction of travel, from GPS
 - **Orientation:** compass heading, tilt, and how the phone is held
 - **Motion:** acceleration and rotation rate
-- **AR view:** compass directions drawn over the camera. On Android phones with ARCore, Chrome also measures how far you move, in metres, and draws your path on the floor.
+- **AR view:** compass directions drawn over the camera. On Android phones with ARCore, Chrome also draws your path on the floor and can measure distances.
 
 The page has no build step and no runtime dependencies. The readings stay on the phone.
+
+## Measure a distance
+
+This needs Chrome on an Android phone with ARCore.
+
+1. Tap **Open AR view** and move the phone slowly until **Set start** lights up.
+2. Hold the phone at one end and tap **Set start**.
+3. Move it to the other end and tap **Set end**.
+
+The result is the straight line between the two points, whatever path you took. It is measured between the positions of the phone itself, so hold it the same way at both ends. Good light and a textured floor or wall help tracking.
 
 ## Develop
 
