@@ -43,7 +43,9 @@ The result is the straight line between the two points, whatever path you took. 
 
 The phone tracks its camera, so the page needs to know how far each side is from it. Open **Set phone size for measuring** below the AR button, measure the back of the phone with a ruler as the picture shows, and save. You do this once per phone and browser. Until then the page assumes a typical phone, and you should use the same side at both ends.
 
-To check it, touch a mark with the left side and tap **Set start**. Then choose **Right**, touch the same mark with the right side, and tap **Set end**. The result should be about 0 cm.
+If the phone has several lenses, tap **Find the main camera** there first. Point the phone at something with plenty of detail and cover one lens at a time with a fingertip. The phone vibrates when you cover the right one, then asks you to cover it again to confirm. Measure from the centre of that lens.
+
+To check the sizes, touch a mark with the left side and tap **Set start**. Then choose **Right**, touch the same mark with the right side, and tap **Set end**. The result should be about 0 cm.
 
 ## Develop
 

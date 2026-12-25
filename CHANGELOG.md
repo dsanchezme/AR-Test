@@ -4,6 +4,7 @@ Dates are in Colombia time.
 
 ## 2026-12-24
 
+- Added a guided search for the main camera: cover one lens at a time until the phone vibrates
 - The tape measure now starts from the side of the phone you choose, using the phone size you enter
 - Added a tape measure to the AR view: tap at the start, move the phone, tap at the end
 - Added usage, compatibility and troubleshooting guides, and described every shared function in the code
