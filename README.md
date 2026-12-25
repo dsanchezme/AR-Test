@@ -36,13 +36,15 @@ This table follows from the browser features the page uses. Only simulated devic
 This needs Chrome on an Android phone with ARCore. It does not need the sensors or your location.
 
 1. Tap **Measure with the camera** at the top of the page.
-2. Move the phone slowly from side to side until the circle turns yellow. That means it is on a surface the phone recognises.
+2. Move the phone slowly about 20 cm from side to side until the circle turns yellow. The phone judges distance by seeing the object from two places.
 3. Put the dot on one end of the object and tap **+**. The ring gets thicker when the phone is steady.
 4. Put the dot on the other end and tap **+**. The length stays on the screen.
 
 Tap **+** again to measure something else. **Undo** takes back the last step, including **Clear all**.
 
 For the best result, stay between about 40 cm and 2 m away and use good light. Plain, shiny or transparent surfaces are hard for the phone to recognise. If the edge of an object is far from anything behind it, aim just inside the edge.
+
+Below a finished length, the small line shows what the phone recognised at each end, how far away it was, and what the length would be now. If a result looks wrong, a screenshot of it helps to find out why.
 
 A finished length never changes when you move the phone. If the phone loses its bearings, the affected lengths get a **?**, and you should measure those again.
 

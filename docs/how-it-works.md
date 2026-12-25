@@ -59,6 +59,10 @@ ARCore builds a map of the surfaces around the phone, in metres. On every frame,
 | A stored length could hide a real tracking error     | If the anchors no longer match the stored length, by more than 5% and at least 1.5 cm, the length gets a **?**                                  |
 | Chrome extends the farthest surface without limit    | Single recognised details are read too. One that is over 7% nearer than the surface wins, for example on a wall with recognised floor behind it |
 
+The first point also has to wait until the phone has moved 20 cm, because the camera needs two viewpoints to judge depth.
+
+First result on a Galaxy A22: a 17 cm book measured 16 cm and an 11 cm edge measured 11 cm. In the screenshot, though, the second line is about 6% longer than the edge, so both lengths came out roughly 6 to 8% short. The cause is not known yet. The small line under a result (`aim-facts`) is there to separate the possible ones: a noisy detail used in place of a surface, or a map that ARCore corrected after the length was stored.
+
 These limits are estimates, not yet tuned on a real phone. The distance readings come from surface detection only, because Google's device list does not show the depth feature for the Galaxy A22 the app is tested on.
 
 An object lying on a table often counts as part of the table. Its top is then nearer than the app thinks, so it measures slightly too long: about 4% for a 2 cm thick book seen from 50 cm.

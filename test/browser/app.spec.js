@@ -125,6 +125,13 @@ test.describe('measuring with the camera', () => {
     await page.goto('/');
     await page.evaluate(() => (window.xrPosition = [0, 1, 0]));
     await page.click('#open-aim');
+    // The phone has to move before the first point. Until then the button points to the instruction.
+    await expect(hint(page)).toContainText('from side to side');
+    await page.click('#aim-add', { force: true });
+    await expect(hint(page)).toContainText('from side to side');
+    await page.evaluate(() => (window.xrPosition = [0.25, 1, 0]));
+    await expect(hint(page)).not.toContainText('from side to side');
+    await page.evaluate(() => (window.xrPosition = [0, 1, 0]));
   };
   const look = (page, surface) => page.evaluate((p) => (window.xrSurface = p), surface);
   const hint = (page) => page.locator('#aim-hint');
@@ -144,13 +151,13 @@ test.describe('measuring with the camera', () => {
     await page.click('#aim-add');
     await expect(hint(page)).toContainText('on the other end');
     await look(page, [0.3, 0, -1.4]);
-    await expect(value(page)).toHaveText('50 cm'); // live
+    await expect(value(page)).toHaveText('50.0 cm'); // live
     await page.click('#aim-add');
     await expect(hint(page)).toContainText('Done');
     await look(page, [2, 0, -2]);
     await page.evaluate(() => (window.xrPosition = [1, 1, 0]));
     await page.waitForTimeout(100);
-    await expect(value(page)).toHaveText('50 cm');
+    await expect(value(page)).toHaveText('50.0 cm');
     await page.click('#close-ar');
     await expect(page.locator('#ar')).toBeHidden();
     await page.click('#start');
@@ -172,7 +179,8 @@ test.describe('measuring with the camera', () => {
     await expect(hint(page)).toContainText('Done');
     await page.evaluate(() => (window.xrDrift = { 1: [0.03, 0, 0] }));
     await expect(hint(page)).toContainText('lost its bearings');
-    await expect(value(page)).toHaveText('12 cm');
+    await expect(value(page)).toHaveText('12.0 cm');
+    await expect(page.locator('#aim-facts')).toHaveText('From surface to surface, 1.42 m away. Now: 15.0 cm');
   });
 
   test('undoes points one by one, and undoes clearing', async ({ page }) => {

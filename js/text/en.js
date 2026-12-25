@@ -96,7 +96,8 @@ export default {
     'This browser cannot measure with the camera. Open the page in Chrome on an Android phone that supports ARCore.',
   aimNotStarted:
     'Measuring could not open. Allow the camera for this site, check that Google Play Services for AR is installed, and try again.',
-  aimSearching: 'Move the phone slowly from side to side so it can recognise the place.',
+  aimSearching:
+    'Move the phone slowly about 20 cm from side to side, aiming at the object. This helps it judge the distance.',
   aimNoSurface: 'That surface is not recognised yet. Move slowly around it, in good light.',
   aimTooClose: 'You are very close. Move back a little.',
   aimTooFar: 'You are far away, so the result will be less exact. Move closer if you can.',
@@ -106,6 +107,9 @@ export default {
   aimFailed: 'The point was not set. Aim again, keep the phone still and tap +.',
   aimDone: 'Done. Tap + to measure something else.',
   aimDrifted: 'The phone lost its bearings. Repeat the measurements marked with “?”.',
+  aimFacts: 'From {start} to {end}, {range} away. Now: {now}',
+  aimSurface: 'surface',
+  aimDetail: 'detail',
   aimUndo: 'Undo',
   aimAdd: 'Set point',
   aimClear: 'Clear all',

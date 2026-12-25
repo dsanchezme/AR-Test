@@ -25,5 +25,5 @@ export const degrees = (v) => `${Math.round(v) % 360}°`;
 /** A heading with its compass name, such as 90° East. */
 export const direction = (v) => `${degrees(v)} ${t(cardinal(v))}`;
 
-/** A length in metres, shown in centimetres below one metre. */
-export const distance = (m) => (Math.round(m * 100) < 100 ? `${Math.round(m * 100)} cm` : num(m, 2, ' m'));
+/** A length in metres, shown in centimetres below one metre. `digits` is for the centimetres. */
+export const distance = (m, digits = 0) => (m < 0.995 ? num(m * 100, digits, ' cm') : num(m, 2, ' m'));
