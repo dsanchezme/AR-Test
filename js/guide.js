@@ -16,9 +16,13 @@ const STEPS = {
   end: { number: 4, text: 'guideEnd', button: 'measureEnd' },
 };
 
-/** Creates the guided test. It is used by the AR view in the same way as `createMeasure`. */
-export function createGuide() {
-  let step = 'mark';
+/**
+ * Creates the guided test. It is used by the AR view in the same way as `createMeasure`.
+ * With `objectOnly` it skips the size check and only measures an object.
+ */
+export function createGuide({ objectOnly = false } = {}) {
+  const firstStep = objectOnly ? 'start' : 'mark';
+  let step = firstStep;
   let current = null; // where the left side is now, and which way the phone is turned
   let first = null; // the point set in the first step of each pair
   let last = null; // the point set in the second step of each pair
@@ -56,12 +60,13 @@ export function createGuide() {
       const advice = error <= GOOD_ERROR ? 'guideGood' : 'guideAdjust';
       showResult('guideError', distance(error), 'guideContinue', advice, { right: cameraRight, top: cameraTop });
     } else if (step === 'finished') {
-      const values = { error: distance(calibration.error) };
-      showResult('guideLength', distance(separation(first, last).straight), 'guideRepeat', 'guideCompare', values);
+      const compare = calibration ? 'guideCompare' : 'guideCompareOnly';
+      const values = calibration && { error: distance(calibration.error) };
+      showResult('guideLength', distance(separation(first, last).straight), 'guideRepeat', compare, values ?? {});
     } else {
       const obstacle = problem();
       const { number, text, button } = STEPS[step];
-      say('measure-parts', 'guideStep', { step: number });
+      say('measure-parts', 'guideStep', objectOnly ? { step: number - 2, steps: 2 } : { step: number, steps: 4 });
       $('measure-value').hidden = step !== 'end' || !current;
       if (step === 'end' && current) set('measure-value', distance(separation(first, current.side).straight));
       set('measure-hint', obstacle ? `${t(text)} ${t(obstacle)}` : t(text));
@@ -96,7 +101,7 @@ export function createGuide() {
     },
     finished() {
       first = last = calibration = null;
-      step = 'mark';
+      step = firstStep;
     },
   };
 

@@ -142,22 +142,25 @@ export default {
   guideTitle: 'Prueba guiada',
   guideIntro: 'Comprueba las medidas de tu teléfono y mide un objeto. Toma unos dos minutos. Antes de empezar:',
   guidePrepareRotation: 'Desactiva la rotación automática del teléfono.',
-  guidePreparePencil:
-    'Pon un lápiz con la punta hacia arriba en un vaso pesado, sobre una mesa. No debe moverse. Deja espacio libre a los dos lados.',
-  guidePrepareObject: 'Busca un objeto recto de 1 a 2 metros, como una mesa, y mídelo con una cinta métrica.',
+  guidePrepareCorner:
+    'Busca la esquina de una mesa y párate frente a ella, con la punta hacia ti. Deja espacio libre a los dos lados.',
+  guidePrepareObject:
+    'Busca un objeto recto de 1 a 2 metros, como una mesa, y mídelo. También sirve una regla corta: mide por tramos y súmalos.',
   guidePrepareLight: 'Enciende la luz y no tapes la cámara con la mano durante la prueba.',
   guideNeedsSize: 'Primero guarda las medidas en «Medidas del teléfono».',
   guideOpen: 'Empezar la prueba',
+  guideObjectOnly: 'Medir solo un objeto',
+  guideObjectOnlyNote: '¿No tienes una mesa con esquina? Puedes saltarte esa parte. Solo comprueba las medidas C y D.',
   guideClose: 'Salir',
-  guideStep: 'Paso {step} de 4',
+  guideStep: 'Paso {step} de {steps}',
   guideMark:
-    'Pon el teléfono vertical, con la pantalla hacia ti. Toca la punta del lápiz con el centro del borde izquierdo, el de la franja amarilla. Déjalo quieto y pulsa el botón.',
-  guideMarkButton: 'Ya toca la punta',
+    'Pon el teléfono vertical, con la pantalla hacia ti. Toca la punta de la esquina de la mesa con el centro del borde izquierdo, el de la franja amarilla. El teléfono queda a la derecha de la esquina. Déjalo quieto y pulsa el botón.',
+  guideMarkButton: 'Ya toca la esquina',
   guideTurned:
-    'Sin mover el lápiz, dale media vuelta al teléfono, como una manecilla de reloj, hasta que quede de cabeza. La pantalla sigue hacia ti. Toca la punta con el centro del mismo borde amarillo y pulsa el botón.',
-  guideTurnedButton: 'Ya toca la punta, de cabeza',
+    'Dale media vuelta al teléfono, como una manecilla de reloj, hasta que quede de cabeza. La pantalla sigue hacia ti. Toca la misma punta con el centro del mismo borde amarillo. Ahora el teléfono queda a la izquierda de la esquina. Pulsa el botón.',
+  guideTurnedButton: 'Ya toca la esquina, de cabeza',
   guideStart:
-    'Pon el teléfono vertical otra vez. Apoya el borde amarillo en el extremo izquierdo del objeto, déjalo quieto y pulsa el botón.',
+    'Pon el teléfono vertical. Apoya el borde amarillo en el extremo izquierdo del objeto, déjalo quieto y pulsa el botón.',
   guideEnd:
     'Lleva el teléfono despacio al extremo derecho, a la misma altura y sin girarlo. Apoya el mismo borde amarillo y pulsa el botón.',
   guideSearching: 'Buscando la posición. Mueve el teléfono despacio y apunta al piso o a los muebles.',
@@ -170,6 +173,7 @@ export default {
     'Repite la prueba para confirmarlo. Si sale parecido, guarda C = {right} mm y D = {top} mm. Ahora vamos a medir un objeto.',
   guideContinue: 'Continuar',
   guideLength: 'Largo del objeto',
-  guideCompare: 'Compáralo con tu cinta métrica. Error de calibración: {error}. Anota los dos números.',
+  guideCompare: 'Compáralo con el largo real. Error de calibración: {error}. Anota los dos números.',
+  guideCompareOnly: 'Compáralo con el largo real y anota los dos números.',
   guideRepeat: 'Repetir la prueba',
 };
