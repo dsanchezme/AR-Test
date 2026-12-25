@@ -266,12 +266,10 @@ function runTrackedAR(xr, gl, space) {
           : `Since opening: ${Math.hypot(...delta).toFixed(2)} m`,
       );
 
-      measure.update(camera);
+      measure.update(m);
     }
-    if (measure.start) {
-      // The phone cannot see a line that ends at its own lens, so while measuring draw it from just below.
-      const end = measure.end ?? camera.map((v, i) => v - 0.15 * m[4 + i]);
-      drawTape(toEye(...measure.start, 1), toEye(...end, 1), eyeToScreen, !!measure.end);
+    if (measure.start && measure.end) {
+      drawTape(toEye(...measure.start, 1), toEye(...measure.end, 1), eyeToScreen, measure.finished);
     }
     updateHud(north ? wrap(xrHeading + offset) : null, $('ar-moved').textContent);
   };
@@ -291,6 +289,7 @@ function runTrackedAR(xr, gl, space) {
   xr.addEventListener('end', () => {
     $('measure').removeEventListener('click', onTap);
     $('measure-panel').hidden = true;
+    delete $('ar').dataset.side;
     if (ar) {
       ar.stop = null;
       closeAR();
@@ -313,6 +312,7 @@ export function closeAR(message) {
 /** Works out which kind of AR this browser has and explains it under the button. */
 export async function describeAR() {
   trackingSupported = (await navigator.xr?.isSessionSupported('immersive-ar').catch(() => false)) ?? false;
+  $('phone').hidden = !trackingSupported;
   set(
     'ar-note',
     trackingSupported

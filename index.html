@@ -34,6 +34,41 @@
         <button id="open-ar" class="primary">Open AR view</button>
         <p id="ar-note" class="note"></p>
 
+        <details id="phone" hidden>
+          <summary>Set phone size for measuring</summary>
+          <p>
+            Turn the phone over, camera at the top, and measure the back in millimetres. Include the case if you use
+            one.
+          </p>
+          <svg viewBox="0 0 220 230" role="img" aria-label="Back of a phone, showing the four sizes A to D">
+            <rect class="body" x="50" y="40" width="100" height="180" rx="12" />
+            <circle class="lens" cx="76" cy="72" r="7" />
+            <path d="M50 24h100M50 18v12M150 18v12M176 40v180M170 40h12M170 220h12M76 72h74M76 40v32" />
+            <text x="100" y="16">A</text>
+            <text x="192" y="135">B</text>
+            <text x="114" y="90">C</text>
+            <text x="64" y="58">D</text>
+          </svg>
+          <form id="phone-form">
+            <label>A. Width <input id="width" type="number" inputmode="decimal" step="any" min="1" required /></label>
+            <label>B. Height <input id="height" type="number" inputmode="decimal" step="any" min="1" required /></label>
+            <label
+              >C. Main camera's centre to the right side
+              <input id="cameraRight" type="number" inputmode="decimal" step="any" min="0" required
+            /></label>
+            <label
+              >D. Main camera's centre to the top
+              <input id="cameraTop" type="number" inputmode="decimal" step="any" min="0" required
+            /></label>
+            <button class="primary">Save size</button>
+          </form>
+          <p id="phone-status" class="note" role="status"></p>
+          <p class="note">
+            To check it: in AR, touch a mark with the left side and tap Set start. Then choose Right, touch the same
+            mark with the right side, and tap Set end. It should show about 0 cm.
+          </p>
+        </details>
+
         <section>
           <h2>Position</h2>
           <p id="position-note" class="note">Waiting for GPS. This can take up to a minute indoors.</p>
@@ -150,6 +185,13 @@
           <strong id="measure-value" hidden></strong>
           <span id="measure-parts" hidden></span>
           <span id="measure-hint"></span>
+          <fieldset id="sides">
+            <legend>Side touching the object</legend>
+            <label><input type="radio" name="side" value="left" checked /><span>Left</span></label>
+            <label><input type="radio" name="side" value="right" /><span>Right</span></label>
+            <label><input type="radio" name="side" value="top" /><span>Top</span></label>
+            <label><input type="radio" name="side" value="bottom" /><span>Bottom</span></label>
+          </fieldset>
           <button id="measure" class="primary">Set start</button>
         </div>
         <button id="close-ar">Close AR</button>

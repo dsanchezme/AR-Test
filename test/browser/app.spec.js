@@ -77,6 +77,7 @@ test('camera AR opens with the compass and closes', async ({ page }) => {
   await expect(page.locator('#ar-heading')).toHaveText('90° East');
   await expect(page.locator('#camera')).toBeVisible();
   await expect(page.locator('#measure')).toBeHidden();
+  await expect(page.locator('#phone')).toBeHidden();
   await page.click('#close-ar');
   await expect(page.locator('#ar')).toBeHidden();
 });
@@ -137,6 +138,40 @@ test('tape measure waits for tracking and drops a measurement when tracking rest
   await expect(page.locator('#measure')).toHaveText('Set end');
   await page.evaluate(() => window.xrSpace.dispatchEvent(new Event('reset')));
   await expect(page.locator('#measure')).toHaveText('Set start');
+});
+
+test('tape measure starts from the chosen side of the phone', async ({ page }) => {
+  await page.addInitScript(fakeWebXR);
+  await page.goto('/');
+  await page.click('#start');
+  await page.click('#phone summary');
+  await expect(page.locator('#phone-status')).toContainText('Not set');
+  const size = { width: 70, height: 150, cameraRight: 90, cameraTop: 20 };
+  for (const [field, value] of Object.entries(size)) await page.fill(`#${field}`, String(value));
+  await page.click('#phone-form button');
+  await expect(page.locator('#phone-status')).toContainText('Check the numbers');
+  await page.fill('#cameraRight', '50');
+  await page.click('#phone-form button');
+  await expect(page.locator('#phone-status')).toContainText('Saved');
+
+  // The size is still there after a reload.
+  await page.reload();
+  await page.click('#start');
+  await expect(page.locator('#cameraRight')).toHaveValue('50');
+
+  await page.evaluate(() => (window.xrPosition = [0, 0, 0]));
+  await page.click('#open-ar');
+  const value = page.locator('#measure-value');
+  await page.click('#measure');
+  await expect(value).toHaveText('0 cm');
+  // The right side is one phone width away from the left side.
+  await page.getByText('Right', { exact: true }).click();
+  await expect(value).toHaveText('7 cm');
+  // Moving left by that width puts the right side on the same mark.
+  await page.evaluate(() => (window.xrPosition = [-0.07, 0, 0]));
+  await expect(value).toHaveText('0 cm');
+  await page.click('#measure');
+  await expect(page.locator('#sides')).toBeHidden();
 });
 
 test('falls back to the camera when WebXR does not start', async ({ page }) => {

@@ -70,3 +70,22 @@ export function separation(a, b) {
 export function headingToward(degrees) {
   return [Math.sin(degrees * RAD), Math.cos(degrees * RAD), 0];
 }
+
+/**
+ * Where the middle of one side of the phone is, seen from its camera: [right, up] in metres
+ * along the screen as it is held. `phone` is in millimetres (see phone.js), `side` is left,
+ * right, top or bottom of the screen as held, and `angle` is the screen rotation in degrees.
+ */
+export function sideOffset(phone, side, angle) {
+  const c = Math.round(Math.cos(angle * RAD)),
+    s = Math.round(Math.sin(angle * RAD));
+  // Two opposite corners of the phone, turned the way the screen is held.
+  const corners = [
+    [-phone.cameraRight, phone.cameraTop],
+    [phone.width - phone.cameraRight, phone.cameraTop - phone.height],
+  ].map(([x, y]) => [(x * c - y * s) / 1000, (x * s + y * c) / 1000]);
+  const [left, right] = [corners[0][0], corners[1][0]].sort((a, b) => a - b);
+  const [bottom, top] = [corners[0][1], corners[1][1]].sort((a, b) => a - b);
+  if (side === 'left' || side === 'right') return [side === 'left' ? left : right, (top + bottom) / 2];
+  return [(left + right) / 2, side === 'top' ? top : bottom];
+}
