@@ -89,3 +89,17 @@ export function sideOffset(phone, side, angle) {
   if (side === 'left' || side === 'right') return [side === 'left' ? left : right, (top + bottom) / 2];
   return [(left + right) / 2, side === 'top' ? top : bottom];
 }
+
+/**
+ * Works out the camera position, in whole millimetres, from touching one mark twice with the
+ * left side: upright, then turned upside down. Both touches should give the same point, and
+ * half the gap between them is the mistake in the entered position.
+ * `upright` holds the first point as `side`, and the phone's `right` and `up` axes at the time.
+ */
+export function cameraCorrection(phone, upright, turnedSide) {
+  const mistake = upright.side.map((v, i) => ((v - turnedSide[i]) / 2) * 1000);
+  return {
+    cameraRight: Math.round(phone.cameraRight + dot(mistake, upright.right)),
+    cameraTop: Math.round(phone.cameraTop - dot(mistake, upright.up)),
+  };
+}

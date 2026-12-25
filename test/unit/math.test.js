@@ -10,6 +10,7 @@ import {
   cardinal,
   separation,
   sideOffset,
+  cameraCorrection,
   wrap,
 } from '../../js/math.js';
 
@@ -74,4 +75,13 @@ test('turning the phone upside down on one mark doubles a camera position mistak
   assert.equal(reading(phone), 0);
   assert.equal(reading({ ...phone, cameraRight: 60 }), 20);
   assert.equal(reading({ ...phone, cameraTop: 30 }), 20);
+});
+
+test('the camera position is recovered from one mark touched upright and upside down', () => {
+  const [trueX, trueY] = sideOffset(phone, 'left', 0);
+  const entered = { ...phone, cameraRight: 58, cameraTop: 15 };
+  const [x, y] = sideOffset(entered, 'left', 0);
+  const upright = { side: [x - trueX, y - trueY, 0], right: [1, 0, 0], up: [0, 1, 0] };
+  const corrected = cameraCorrection(entered, upright, [trueX - x, trueY - y, 0]);
+  assert.deepEqual(corrected, { cameraRight: 50, cameraTop: 20 });
 });

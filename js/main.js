@@ -3,6 +3,7 @@ import { $, set, has } from './dom.js';
 import { state, startSensors } from './sensors.js';
 import { drawDial, requestRender } from './readings.js';
 import { setUpPhoneForm } from './phone.js';
+import { createGuide } from './guide.js';
 import { findLens } from './lens.js';
 import { openAR, closeAR, describeAR } from './ar.js';
 
@@ -38,7 +39,8 @@ function explainMissingSensors(orientation, motion) {
 }
 
 $('start').addEventListener('click', start, { once: true });
-$('open-ar').addEventListener('click', openAR);
+$('open-ar').addEventListener('click', () => openAR());
+$('open-guide').addEventListener('click', () => openAR(createGuide));
 $('find-lens').addEventListener('click', findLens);
 $('lens-close').addEventListener('click', () => $('lens-finder').close());
 $('close-ar').addEventListener('click', () => closeAR());

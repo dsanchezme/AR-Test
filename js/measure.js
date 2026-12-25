@@ -5,6 +5,12 @@ import { phoneSize, phoneSizeKnown } from './phone.js';
 
 const chosenSide = () => document.querySelector('input[name=side]:checked').value;
 
+/** Where the middle of one side of the phone is, from the phone's WebXR transform matrix. */
+export function sidePosition(matrix, side) {
+  const [right, up] = sideOffset(phoneSize(), side, screen.orientation?.angle ?? 0);
+  return [0, 1, 2].map((i) => matrix[12 + i] + right * matrix[i] + up * matrix[4 + i]);
+}
+
 /**
  * Creates the tape measure and keeps its panel up to date.
  * Call `update` with the phone's WebXR transform matrix on every frame, or null while tracking is lost.
@@ -35,6 +41,8 @@ export function createMeasure() {
   const refresh = () => {
     const side = chosenSide();
     $('ar').dataset.side = end ? '' : side;
+    $('measure-panel').lang = $('close-ar').lang = 'en';
+    set('close-ar', 'Close AR');
     if (end) show('Straight line from start to end.');
     else if (!position) show('Finding position. Move the phone slowly and point it at the floor.');
     else if (start) show(`Touch the other end with the ${side} side, then tap Set end.`);
@@ -54,11 +62,7 @@ export function createMeasure() {
       return end !== null;
     },
     update(matrix) {
-      position = null;
-      if (matrix) {
-        const [right, up] = sideOffset(phoneSize(), chosenSide(), screen.orientation?.angle ?? 0);
-        position = [0, 1, 2].map((i) => matrix[12 + i] + right * matrix[i] + up * matrix[4 + i]);
-      }
+      position = matrix && sidePosition(matrix, chosenSide());
       refresh();
     },
     tap() {

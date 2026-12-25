@@ -4,6 +4,7 @@ Dates are in Colombia time.
 
 ## 2026-12-24
 
+- Added a guided test in Spanish that checks the phone size and measures one object
 - Corrected the size check, which now also tests the camera position
 - Added a guided search for the main camera: cover one lens at a time until the phone vibrates
 - The tape measure now starts from the side of the phone you choose, using the phone size you enter
