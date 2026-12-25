@@ -63,3 +63,15 @@ test('sides follow the screen when the phone is turned', () => {
   assert.deepEqual(offset('top', 90), [55, 20]);
   assert.deepEqual(offset('bottom', 90), [55, -50]);
 });
+
+test('turning the phone upside down on one mark doubles a camera position mistake', () => {
+  // The camera sits at minus the true offset from the mark, and half a turn flips that.
+  const reading = (entered) => {
+    const [trueX, trueY] = sideOffset(phone, 'left', 0);
+    const [x, y] = sideOffset(entered, 'left', 0);
+    return Math.round(separation([x - trueX, y - trueY, 0], [trueX - x, trueY - y, 0]).straight * 1000);
+  };
+  assert.equal(reading(phone), 0);
+  assert.equal(reading({ ...phone, cameraRight: 60 }), 20);
+  assert.equal(reading({ ...phone, cameraTop: 30 }), 20);
+});

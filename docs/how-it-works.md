@@ -49,7 +49,7 @@ WebXR reports where the phone's camera is. `sideOffset` in `js/math.js` works ou
 
 The page opens the main rear camera, the one phones list as number 0, and compares neighbouring pixels in a small copy of the picture. A fingertip on the lens leaves almost no detail, whatever the lighting. Once the detail stays below 30% of normal for 0.6 seconds, that lens counts as covered. It has to happen twice, with a clear picture in between. The pictures are never stored or sent.
 
-Browsers do not say which lens AR uses. ARCore normally uses the main rear camera, and the 0 cm check in the README shows whether the result fits.
+Browsers do not say which lens AR uses. ARCore normally uses the main rear camera, and the upside-down check in the README shows whether the result fits.
 
 ## The two AR views
 

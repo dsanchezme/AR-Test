@@ -45,7 +45,13 @@ The phone tracks its camera, so the page needs to know how far each side is from
 
 If the phone has several lenses, tap **Find the main camera** there first. Point the phone at something with plenty of detail and cover one lens at a time with a fingertip. The phone vibrates when you cover the right one, then asks you to cover it again to confirm. Measure from the centre of that lens.
 
-To check the sizes, touch a mark with the left side and tap **Set start**. Then choose **Right**, touch the same mark with the right side, and tap **Set end**. The result should be about 0 cm.
+To check the sizes:
+
+1. Turn off auto-rotate, so that **Left** always means the same side of the phone.
+2. In AR, choose **Left**, touch a mark with the middle of the left side and tap **Set start**.
+3. Turn the phone upside down with the camera still facing the same way. Touch the same mark with the middle of that same side and tap **Set end**.
+
+The result should be about 0 cm. Turning the phone doubles any mistake in the camera position, so 2 cm means that C or D is about 1 cm off. If you use the same side at both ends and hold the phone at the same angle, C and D cancel out.
 
 ## Develop
 
