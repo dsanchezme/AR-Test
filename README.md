@@ -1,6 +1,6 @@
 # AR Test
 
-**Open it on your phone: https://dsanchezme.github.io/ar-test/**
+**Open it on your phone: https://dsanchezme.github.io/AR-Test/**
 
 A small web page that shows where your phone is and which way it is facing.
 
