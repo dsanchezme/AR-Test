@@ -1,10 +1,19 @@
-// Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deviceAxes, screenAxes, headingOf, elevationOf, xrToWorld, headingToward, cardinal, wrap } from './math.js';
+import {
+  deviceAxes,
+  screenAxes,
+  headingOf,
+  elevationOf,
+  xrToWorld,
+  headingToward,
+  cardinal,
+  wrap,
+} from '../../js/math.js';
 
 const heading = (a, b, g, angle = 0) => headingOf(screenAxes(deviceAxes(a, b, g), angle));
-const near = (actual, expected) => assert.ok(Math.abs(wrap(actual - expected + 180) - 180) < 0.01, `${actual} is not ${expected}`);
+const near = (actual, expected) =>
+  assert.ok(Math.abs(wrap(actual - expected + 180) - 180) < 0.01, `${actual} is not ${expected}`);
 
 test('heading stays the same from flat to upright', () => {
   for (const beta of [0, 30, 60, 90, 110]) near(heading(270, beta, 0), 90);

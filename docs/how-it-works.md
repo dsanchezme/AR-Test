@@ -1,0 +1,36 @@
+# How it works
+
+The page is plain HTML, CSS and JavaScript modules. The browser loads the files as they are in this repository.
+
+| File             | What it does                                                        |
+| ---------------- | ------------------------------------------------------------------- |
+| `js/main.js`     | Connects the buttons to everything else                             |
+| `js/sensors.js`  | Asks for permission, reads the sensors, keeps the latest values     |
+| `js/readings.js` | Shows those values on the main page                                 |
+| `js/ar.js`       | The AR view                                                         |
+| `js/math.js`     | Direction maths, with no browser calls, so it can be tested in Node |
+| `js/dom.js`      | Small page and number formatting helpers                            |
+
+## Where each reading comes from
+
+| Reading                                     | Browser feature                                           |
+| ------------------------------------------- | --------------------------------------------------------- |
+| Position, accuracy, altitude, speed, travel | Geolocation `watchPosition` with high accuracy            |
+| Compass heading and tilt on Android         | `deviceorientationabsolute`                               |
+| Compass heading and tilt on iPhone          | `deviceorientation`, lined up with `webkitCompassHeading` |
+| Acceleration and rotation rate              | `devicemotion`                                            |
+| Movement in metres                          | WebXR `immersive-ar`                                      |
+
+## Heading
+
+All directions use one set of world axes: east, north, up. The three orientation angles become the phone's axes in that world, corrected for screen rotation.
+
+Which way is a phone "facing"? Lying flat, it is where the top edge points. Held upright, it is where the rear camera points. Adding those two directions gives a heading that changes smoothly from one case to the other.
+
+## The two AR views
+
+**Tracked AR** runs when the browser supports WebXR AR. WebXR reports the phone's position in metres but does not know where north is. The page compares its heading with the compass and averages the difference, which lets it report movement as east, north and up.
+
+**Camera AR** is the fallback. It draws over the normal camera picture, using the compass for direction and an estimated field of view. It cannot measure movement.
+
+If tracked AR fails to start, the page opens camera AR instead. Both views draw labels on a 2D canvas, so no 3D library is needed.
