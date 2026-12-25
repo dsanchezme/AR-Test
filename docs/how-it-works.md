@@ -64,7 +64,7 @@ Browsers do not say which lens AR uses. ARCore normally uses the main rear camer
 
 ## Guided test
 
-`js/guide.js` offers the same functions as the tape measure, so the AR view can run either one. It has two pairs of steps: touching a pencil tip upright and upside down, then measuring an object. A step can only be confirmed when tracking works and the phone is turned the right way.
+`js/guide.js` offers the same functions as the tape measure, so the AR view can run either one. It has two pairs of steps: touching the corner of a table upright and upside down, then measuring an object. A step can only be confirmed when tracking works and the phone is turned the right way.
 
 The first pair also finds the camera position. If it was entered wrongly, turning the phone moves the calculated point by twice the mistake. `cameraCorrection` in `js/math.js` takes half of that gap to suggest better values for C and D.
 

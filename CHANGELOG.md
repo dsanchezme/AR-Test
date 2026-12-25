@@ -2,6 +2,10 @@
 
 Dates are in Colombia time.
 
+## 2026-12-25
+
+- The guided test uses the corner of a table instead of a pencil, and can measure only an object
+
 ## 2026-12-24
 
 - The whole app is now in English and Spanish, with a switch at the top

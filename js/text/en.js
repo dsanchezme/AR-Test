@@ -138,22 +138,25 @@ export default {
   guideTitle: 'Guided test',
   guideIntro: "Checks your phone's sizes and measures one object. It takes about two minutes. Before you start:",
   guidePrepareRotation: "Turn off the phone's auto-rotate.",
-  guidePreparePencil:
-    'Stand a pencil in a heavy cup on a table, with its tip up. It must not move. Leave free space on both sides.',
-  guidePrepareObject: 'Find a straight object 1 to 2 metres long, such as a table, and measure it with a tape measure.',
+  guidePrepareCorner:
+    'Find the corner of a table and stand in front of it, with the corner pointing at you. Leave free space on both sides.',
+  guidePrepareObject:
+    'Find a straight object 1 to 2 metres long, such as a table, and measure it. A short ruler works too: measure it in sections and add them up.',
   guidePrepareLight: 'Turn on the light, and keep your hand off the camera during the test.',
   guideNeedsSize: 'First save the sizes under “Set phone size for measuring”.',
   guideOpen: 'Start the test',
+  guideObjectOnly: 'Only measure an object',
+  guideObjectOnlyNote: 'No table corner? You can skip that part. It only checks sizes C and D.',
   guideClose: 'Exit',
-  guideStep: 'Step {step} of 4',
+  guideStep: 'Step {step} of {steps}',
   guideMark:
-    'Hold the phone upright with the screen facing you. Touch the pencil tip with the middle of the left side, the one with the yellow strip. Hold it still and tap the button.',
-  guideMarkButton: 'It touches the tip',
+    'Hold the phone upright with the screen facing you. Touch the tip of the table corner with the middle of the left side, the one with the yellow strip. The phone is to the right of the corner. Hold it still and tap the button.',
+  guideMarkButton: 'It touches the corner',
   guideTurned:
-    'Without moving the pencil, give the phone half a turn, like a clock hand, until it is upside down. The screen still faces you. Touch the tip with the middle of the same yellow side and tap the button.',
-  guideTurnedButton: 'It touches the tip, upside down',
+    'Give the phone half a turn, like a clock hand, until it is upside down. The screen still faces you. Touch the same tip with the middle of the same yellow side. Now the phone is to the left of the corner. Tap the button.',
+  guideTurnedButton: 'It touches the corner, upside down',
   guideStart:
-    'Hold the phone upright again. Put the yellow side against the left end of the object, hold it still and tap the button.',
+    'Hold the phone upright. Put the yellow side against the left end of the object, hold it still and tap the button.',
   guideEnd:
     'Move the phone slowly to the right end, at the same height and without turning it. Put the same yellow side against it and tap the button.',
   guideSearching: 'Finding position. Move the phone slowly and point it at the floor or the furniture.',
@@ -166,6 +169,7 @@ export default {
     'Repeat the test to confirm. If the result is similar, save C = {right} mm and D = {top} mm. Now measure an object.',
   guideContinue: 'Continue',
   guideLength: 'Length of the object',
-  guideCompare: 'Compare it with your tape measure. Calibration error: {error}. Write down both numbers.',
+  guideCompare: 'Compare it with the real length. Calibration error: {error}. Write down both numbers.',
+  guideCompareOnly: 'Compare it with the real length and write down both numbers.',
   guideRepeat: 'Repeat the test',
 };

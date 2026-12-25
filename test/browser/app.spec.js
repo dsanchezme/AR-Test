@@ -252,6 +252,25 @@ test.describe('guided test in Spanish', () => {
     await expect(page.locator('.hud')).toBeVisible();
   });
 
+  test('can measure only an object, without saved sizes', async ({ page }) => {
+    await page.addInitScript(fakeWebXR);
+    await page.goto('/');
+    await page.click('#start');
+    await page.click('#guide summary');
+    await expect(page.locator('#open-guide')).toBeDisabled();
+    await place(page, [0, 0, 0]);
+    await page.click('#open-guide-object');
+    await expect(page.locator('#measure-parts')).toHaveText('Paso 1 de 2');
+    await page.click('#measure');
+    await expect(page.locator('#measure-parts')).toHaveText('Paso 2 de 2');
+    await place(page, [0.8, 0, 0]);
+    await expect(page.locator('#measure-value')).toHaveText('80 cm');
+    await page.click('#measure');
+    await expect(page.locator('#measure-hint')).toHaveText('Compáralo con el largo real y anota los dos números.');
+    await page.click('#measure');
+    await expect(page.locator('#measure-parts')).toHaveText('Paso 1 de 2');
+  });
+
   test('suggests a better camera position', async ({ page }) => {
     await open(page, { ...size, cameraRight: 65 });
     await page.click('#measure');
