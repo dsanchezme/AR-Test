@@ -2,7 +2,7 @@
 // ARCore works out where the camera's line of sight meets a real surface, so nothing has to be calibrated.
 import { separation, steadyPoint, chooseHit, hasDrifted } from './math.js';
 import { $, set, distance } from './dom.js';
-import { say } from './i18n.js';
+import { t, say } from './i18n.js';
 
 /** What the browser has to offer for this tool to work. */
 export const AIM_FEATURES = ['hit-test'];
@@ -10,6 +10,7 @@ export const AIM_FEATURES = ['hit-test'];
 const WINDOW = 400; // milliseconds of readings that are combined into one point
 const PATIENCE = 2000; // milliseconds to wait for a steady hand after the button is tapped
 const MESSAGE_TIME = 3000; // milliseconds that a message about a failed point stays
+const FIRST_MOVE = 0.2; // metres the phone has to move before the first point, so it can judge depth from two sides
 const TOO_CLOSE = 0.25; // metres; nearer than this the AR camera is out of focus
 const TOO_FAR = 4; // metres; small aiming mistakes become large ones beyond this
 
@@ -27,8 +28,10 @@ export function createAim(xr) {
   let planes = null; // hit test source for flat surfaces
   let features = null; // hit test source for single recognised details
   let samples = []; // recent places where the circle was: { time, point }
-  let target = null; // what the circle is on: { point, range, steady }, or null
+  let target = null; // what the circle is on: { point, range, steady, kind }, or null
   let tracking = false;
+  let reach = null; // the lowest and highest camera position so far, on each axis
+  let moved = false; // whether the phone has moved enough to judge depth
   let waitingSince = null; // when the button was tapped, while the point is not set yet
   let failedAt = -Infinity; // when a point last could not be set
   let points = []; // every two points make one measurement
@@ -51,6 +54,11 @@ export function createAim(xr) {
     [planes, features] = await Promise.all([source('plane'), source('point')]);
   };
 
+  const watchMovement = (camera) => {
+    reach = camera.map((v, i) => (reach ? [Math.min(v, reach[i][0]), Math.max(v, reach[i][1])] : [v, v]));
+    moved ||= Math.hypot(...reach.map(([low, high]) => high - low)) >= FIRST_MOVE;
+  };
+
   const hit = (frame, space, source) => {
     const pose = source && frame.getHitTestResults(source)[0]?.getPose(space);
     if (!pose) return null;
@@ -59,8 +67,9 @@ export function createAim(xr) {
   };
 
   const aim = (camera, frame, space) => {
-    const point = chooseHit(camera, hit(frame, space, planes), hit(frame, space, features));
-    if (!point) {
+    const plane = hit(frame, space, planes);
+    const point = chooseHit(camera, plane, hit(frame, space, features));
+    if (!point || !moved) {
       samples = [];
       target = null;
       return;
@@ -72,11 +81,12 @@ export function createAim(xr) {
       samples.map((sample) => sample.point),
       range,
     );
-    target = { point, range, steady };
+    target = { point, range, steady, kind: point === plane ? 'aimSurface' : 'aimDetail' };
   };
 
   const addPoint = (position, frame, space) => {
-    const point = { position, anchor: null, length: null };
+    const { kind, range } = target;
+    const point = { position, anchor: null, length: null, kind, range };
     if (points.length % 2) point.length = separation(points.at(-1).position, position).straight;
     change([...points, point]);
     navigator.vibrate?.(60);
@@ -109,7 +119,7 @@ export function createAim(xr) {
   const drifted = ([start, end]) => !!end && hasDrifted(end.length, separation(start.position, end.position).straight);
 
   const hint = () => {
-    if (!tracking) return 'aimSearching';
+    if (!tracking || !moved) return 'aimSearching';
     if (waitingSince !== null) return 'aimHold';
     if (now() - failedAt < MESSAGE_TIME) return 'aimFailed';
     if (!target) return 'aimNoSurface';
@@ -120,6 +130,19 @@ export function createAim(xr) {
     return points.length ? 'aimDone' : 'aimStart';
   };
 
+  // How the last length was found, so that a screenshot is enough to look into a wrong one.
+  const showFacts = (pair) => {
+    $('aim-facts').hidden = !pair?.length;
+    if (!pair?.length) return;
+    const [start, end] = pair;
+    say('aim-facts', 'aimFacts', {
+      start: t(start.kind),
+      end: t(end.kind),
+      range: distance((start.range + end.range) / 2),
+      now: distance(separation(start.position, end.position).straight, 1),
+    });
+  };
+
   const refresh = () => {
     say('close-ar', 'guideClose');
     say('aim-hint', hint());
@@ -127,7 +150,8 @@ export function createAim(xr) {
     const measuring = points.length % 2 === 1;
     const length = measuring ? target && separation(last.position, target.point).straight : last?.length;
     $('aim-value').hidden = !last;
-    set('aim-value', length ? distance(length) : '–');
+    set('aim-value', length ? distance(length, 1) : '–');
+    showFacts(measuring ? null : points.slice(-2));
     $('aim-add').setAttribute('aria-disabled', String(!target));
     $('aim-undo').disabled = !history.length;
     $('aim-clear').disabled = !points.length;
@@ -136,8 +160,14 @@ export function createAim(xr) {
   const listening = new AbortController();
   const onClick = (id, action) => $(id).addEventListener('click', action, { signal: listening.signal });
   onClick('aim-add', () => {
-    failedAt = -Infinity;
-    waitingSince ??= now();
+    if (tracking && moved) {
+      failedAt = -Infinity;
+      waitingSince ??= now();
+    } else {
+      // Points to the instruction on the screen instead of doing nothing.
+      navigator.vibrate?.([40, 60, 40]);
+      $('aim-hint').animate?.({ transform: ['none', 'scale(1.06)', 'none'] }, { duration: 300 });
+    }
     refresh();
   });
   onClick('aim-undo', () => {
@@ -161,8 +191,10 @@ export function createAim(xr) {
     update(matrix, frame, space) {
       tracking = !!matrix;
       if (tracking) {
+        const camera = [matrix[12], matrix[13], matrix[14]];
+        watchMovement(camera);
         followAnchors(frame, space);
-        aim([matrix[12], matrix[13], matrix[14]], frame, space);
+        aim(camera, frame, space);
       } else {
         samples = [];
         target = null;
@@ -174,7 +206,8 @@ export function createAim(xr) {
     draw(ctx, view) {
       for (const pair of measurements()) {
         const [start, end] = pair;
-        if (end) drawLine(ctx, view, start.position, end.position, distance(end.length) + (drifted(pair) ? ' ?' : ''));
+        if (end)
+          drawLine(ctx, view, start.position, end.position, distance(end.length, 1) + (drifted(pair) ? ' ?' : ''));
         else if (target) drawLine(ctx, view, start.position, target.point);
       }
       for (const { position } of points) drawPoint(ctx, view.point(position));
@@ -184,6 +217,8 @@ export function createAim(xr) {
     restart() {
       if (points.some((point) => !point.anchor)) points = [];
       history = [];
+      reach = null;
+      moved = false;
       samples = [];
       target = null;
       waitingSince = null;

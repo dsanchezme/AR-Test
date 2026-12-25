@@ -265,6 +265,10 @@ small {
   font-size: 1.1rem;
   line-height: 1.35;
 }
+#aim-facts {
+  white-space: normal;
+  color: #c5d3d0;
+}
 .aim-buttons {
   display: grid;
   grid-template-columns: 1fr 5rem 1fr;

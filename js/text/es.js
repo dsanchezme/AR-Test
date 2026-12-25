@@ -99,7 +99,8 @@ export default {
     'Este navegador no puede medir con la cámara. Abre la página en Chrome, en un teléfono Android compatible con ARCore.',
   aimNotStarted:
     'No se pudo abrir la medición. Permite la cámara para este sitio, revisa que Servicios de Google Play para RA esté instalado e inténtalo de nuevo.',
-  aimSearching: 'Mueve el teléfono despacio de lado a lado para que reconozca el lugar.',
+  aimSearching:
+    'Mueve el teléfono despacio unos 20 cm de lado a lado, apuntando al objeto. Así calcula mejor la distancia.',
   aimNoSurface: 'Aún no reconoce esa superficie. Muévete despacio alrededor, con buena luz.',
   aimTooClose: 'Estás muy cerca. Aléjate un poco.',
   aimTooFar: 'Estás lejos y la medida será menos exacta. Acércate si puedes.',
@@ -109,6 +110,9 @@ export default {
   aimFailed: 'No se fijó el punto. Apunta otra vez, mantén el teléfono quieto y pulsa +.',
   aimDone: 'Listo. Pulsa + para medir otra cosa.',
   aimDrifted: 'El teléfono se desorientó. Repite las medidas marcadas con «?».',
+  aimFacts: 'De {start} a {end}, a {range}. Ahora: {now}',
+  aimSurface: 'plano',
+  aimDetail: 'detalle',
   aimUndo: 'Deshacer',
   aimAdd: 'Fijar punto',
   aimClear: 'Borrar todo',
