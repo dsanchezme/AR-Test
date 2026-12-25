@@ -4,6 +4,10 @@ Dates are in Colombia time.
 
 ## 2026-12-25
 
+- Fixed updates that could mix new and old files, which showed missing texts and a button that did nothing
+- Redesigned the guided test as two short tests, with a picture, one instruction and a live status for each step
+- Relaxed the angle at which the phone has to be held in the guided test
+- Explained when the phone only shares an approximate location
 - The guided test uses the corner of a table instead of a pencil, and can measure only an object
 
 ## 2026-12-24

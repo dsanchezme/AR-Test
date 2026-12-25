@@ -7,8 +7,8 @@
   },
   "scripts": {
     "start": "http-server . -p 8000 -c-1 --silent",
-    "lint": "eslint . && prettier --check .",
-    "format": "prettier --write .",
+    "lint": "eslint . && prettier --check . && node scripts/stamp.js --check",
+    "format": "prettier --write . && node scripts/stamp.js",
     "test": "node --test \"test/unit/*.test.js\"",
     "test:browser": "playwright test"
   },

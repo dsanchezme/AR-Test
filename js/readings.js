@@ -13,6 +13,9 @@ const POSITION_PROBLEMS = {
   unsupported: 'gpsUnsupported',
 };
 
+// Metres. Phones round to about 2 km when the browser may only use an approximate location.
+const ROUGH_FIX = 1000;
+
 // The text key for how the phone is held.
 function posture(view) {
   if (state.axes.z[2] > 0.8) return 'flatUp';
@@ -51,7 +54,8 @@ function render() {
   }
   say('screen', screen.orientation?.type ?? 'notAvailable');
 
-  const problem = POSITION_PROBLEMS[state.positionProblem];
+  const rough = state.position?.coords.accuracy >= ROUGH_FIX ? 'gpsApproximate' : undefined;
+  const problem = POSITION_PROBLEMS[state.positionProblem] ?? rough;
   $('position-note').hidden = !problem;
   if (problem) say('position-note', problem);
 

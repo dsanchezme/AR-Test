@@ -33,8 +33,8 @@ function explainMissingSensors(orientation, motion) {
 
 $('start').addEventListener('click', start, { once: true });
 $('open-ar').addEventListener('click', () => openAR());
-$('open-guide').addEventListener('click', () => openAR(createGuide));
-$('open-guide-object').addEventListener('click', () => openAR(() => createGuide({ objectOnly: true })));
+$('open-guide-object').addEventListener('click', () => openAR(() => createGuide('object')));
+$('open-guide-check').addEventListener('click', () => openAR(() => createGuide('check')));
 $('find-lens').addEventListener('click', findLens);
 $('lens-close').addEventListener('click', () => $('lens-finder').close());
 $('close-ar').addEventListener('click', () => closeAR());

@@ -62,11 +62,17 @@ The page opens the main rear camera, the one phones list as number 0, and compar
 
 Browsers do not say which lens AR uses. ARCore normally uses the main rear camera, and the upside-down check in the README shows whether the result fits.
 
-## Guided test
+## Guided tests
 
-`js/guide.js` offers the same functions as the tape measure, so the AR view can run either one. It has two pairs of steps: touching the corner of a table upright and upside down, then measuring an object. A step can only be confirmed when tracking works and the phone is turned the right way.
+`js/guide.js` offers the same functions as the tape measure, so the AR view can run either one. There are two tests of two steps each: measuring an object, and checking the phone sizes by touching the corner of a table upright and upside down. Below each instruction, a status line says whether the phone is in position or what is missing. Tapping the button too early points to that line.
 
-The first pair also finds the camera position. If it was entered wrongly, turning the phone moves the calculated point by twice the mistake. `cameraCorrection` in `js/math.js` takes half of that gap to suggest better values for C and D.
+The check also finds the camera position. If it was entered wrongly, turning the phone moves the calculated point by twice the mistake. `cameraCorrection` in `js/math.js` takes half of that gap to suggest better values for C and D.
+
+## Updates and browser caches
+
+GitHub Pages lets browsers keep every file for ten minutes. If the page asked for `js/main.js` by that name alone, a phone could combine a new page with old scripts after an update, and show missing texts or buttons that do nothing.
+
+`scripts/stamp.js` prevents that. It writes a fingerprint of each script and the stylesheet into `index.html`, using an import map for the scripts. A changed file gets a new address, so each version of the page loads exactly the files it was made with. `npm run format` updates the fingerprints, and `npm run lint` fails if they are old.
 
 ## The two AR views
 

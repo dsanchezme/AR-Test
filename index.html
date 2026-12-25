@@ -5,7 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Phone position and direction</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="css/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "./js/ar.js": "./js/ar.js?v=ec8193357a",
+          "./js/dom.js": "./js/dom.js?v=98bd62c86f",
+          "./js/guide.js": "./js/guide.js?v=a246fda9b1",
+          "./js/i18n.js": "./js/i18n.js?v=a3f0e1c0d5",
+          "./js/lens.js": "./js/lens.js?v=a4e34e7e9c",
+          "./js/main.js": "./js/main.js?v=bcf237a7e4",
+          "./js/math.js": "./js/math.js?v=dbcb0aaa51",
+          "./js/measure.js": "./js/measure.js?v=86b0fdb0dd",
+          "./js/phone.js": "./js/phone.js?v=7afced3be6",
+          "./js/readings.js": "./js/readings.js?v=5b14a79dda",
+          "./js/sensors.js": "./js/sensors.js?v=6409b0818e",
+          "./js/text/en.js": "./js/text/en.js?v=d5daf4a8c3",
+          "./js/text/es.js": "./js/text/es.js?v=3291abdb20"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="css/style.css?v=4e72a579fd" />
   </head>
   <body>
     <main>
@@ -74,17 +93,13 @@
 
         <details id="guide" hidden>
           <summary data-i18n="guideTitle"></summary>
-          <p data-i18n="guideIntro"></p>
-          <ol>
-            <li data-i18n="guidePrepareRotation"></li>
-            <li data-i18n="guidePrepareCorner"></li>
-            <li data-i18n="guidePrepareObject"></li>
-            <li data-i18n="guidePrepareLight"></li>
-          </ol>
+          <h3 data-i18n="guideObjectTitle"></h3>
+          <p data-i18n="guideObjectIntro"></p>
+          <button id="open-guide-object" class="primary" data-i18n="guideObjectOpen"></button>
+          <h3 data-i18n="guideCheckTitle"></h3>
+          <p data-i18n="guideCheckIntro"></p>
           <p id="guide-note" class="note" data-i18n="guideNeedsSize"></p>
-          <button id="open-guide" class="primary" data-i18n="guideOpen"></button>
-          <p class="note" data-i18n="guideObjectOnlyNote"></p>
-          <button id="open-guide-object" class="secondary" data-i18n="guideObjectOnly"></button>
+          <button id="open-guide-check" class="secondary" data-i18n="guideCheckOpen"></button>
         </details>
 
         <section>
@@ -209,7 +224,17 @@
         <div id="measure-panel" hidden>
           <strong id="measure-value" hidden></strong>
           <span id="measure-parts" hidden></span>
+          <svg id="guide-picture" viewBox="0 0 240 90" aria-hidden="true">
+            <rect class="object" x="50" y="44" width="130" height="14" rx="2" />
+            <path class="corner" d="M120 52L50 18h140z" />
+            <g class="phone">
+              <rect y="-28" width="28" height="56" rx="4" />
+              <circle cx="9" cy="-20" r="2.5" />
+              <path d="M0-24v48" />
+            </g>
+          </svg>
           <span id="measure-hint"></span>
+          <span id="measure-status" role="status"></span>
           <fieldset id="sides">
             <legend data-i18n="measureSides"></legend>
             <label><input type="radio" name="side" value="left" checked /><span data-i18n="left"></span></label>
@@ -222,6 +247,6 @@
         <button id="close-ar" data-i18n="closeAR"></button>
       </div>
     </div>
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=bcf237a7e4"></script>
   </body>
 </html>

@@ -36,7 +36,7 @@ export const phoneSize = () => saved ?? TYPICAL;
 export const phoneSizeKnown = () => saved !== null;
 
 function describe() {
-  $('open-guide').disabled = !saved;
+  $('open-guide-check').disabled = !saved;
   $('guide-note').hidden = !!saved;
   say('phone-status', saved ? 'phoneSaved' : 'phoneNotSet');
 }

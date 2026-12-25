@@ -12,7 +12,7 @@ npm start
 
 1. Create a branch from `main`.
 2. Make the change. Put direction maths in `js/math.js` with a unit test, and cover visible behaviour in `test/browser`. Put every text in both files in `js/text`.
-3. Run `npm run format`, `npm run lint`, `npm test` and `npm run test:browser`.
+3. Run `npm run format`, which also updates the file fingerprints in `index.html`, `npm run lint`, `npm test` and `npm run test:browser`.
 4. Update the README or `docs/` if behaviour changed, and add a line to `CHANGELOG.md`.
 5. Open a pull request. GitHub Actions runs the same checks, set up in `.github/workflows/ci.yml`.
 
