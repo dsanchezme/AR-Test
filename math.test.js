@@ -1,0 +1,32 @@
+// Run with: node --test
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { deviceAxes, screenAxes, headingOf, elevationOf, xrToWorld, headingToward, cardinal, wrap } from './math.js';
+
+const heading = (a, b, g, angle = 0) => headingOf(screenAxes(deviceAxes(a, b, g), angle));
+const near = (actual, expected) => assert.ok(Math.abs(wrap(actual - expected + 180) - 180) < 0.01, `${actual} is not ${expected}`);
+
+test('heading stays the same from flat to upright', () => {
+  for (const beta of [0, 30, 60, 90, 110]) near(heading(270, beta, 0), 90);
+});
+test('heading follows the camera with the phone in landscape', () => {
+  // Top edge pointing west, screen facing south: the camera looks north.
+  const axes = { x: [0, 0, 1], y: [-1, 0, 0], z: [0, -1, 0] };
+  near(headingOf(screenAxes(axes, 90)), 0);
+});
+test('landscape held upright from raw angles', () => {
+  near(heading(90, 0, -90, 90), 0);
+});
+test('camera elevation', () => {
+  assert.ok(Math.abs(elevationOf(screenAxes(deviceAxes(0, 90, 0), 0))) < 0.01);
+  assert.ok(Math.abs(elevationOf(screenAxes(deviceAxes(0, 0, 0), 0)) + 90) < 0.01);
+});
+test('WebXR forward maps to its compass heading', () => {
+  for (const d of [0, 45, 90, 200]) {
+    xrToWorld([0, 0, -1], d).forEach((v, i) => assert.ok(Math.abs(v - headingToward(d)[i]) < 1e-9));
+  }
+});
+test('cardinal names', () => {
+  assert.equal(cardinal(359), 'North');
+  assert.equal(cardinal(-90), 'West');
+});

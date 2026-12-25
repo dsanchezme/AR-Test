@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phone position and direction</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="intro">
+    <h1>Where is this phone, and which way is it facing?</h1>
+    <p>Shows live GPS position, compass direction, tilt and motion. Your phone will ask for permission. The readings stay on this phone.</p>
+    <button id="start" class="primary">Start sensors</button>
+  </section>
+
+  <div id="live" hidden>
+    <section class="compass" aria-label="Compass">
+      <svg id="dial" viewBox="-100 -100 200 200" aria-hidden="true">
+        <g id="card"></g>
+        <path class="lubber" d="M0-99l6 11h-12z"/>
+      </svg>
+      <div class="heading">
+        <strong id="heading">–</strong>
+        <span id="cardinal">Waiting for compass</span>
+      </div>
+    </section>
+    <p id="orientation-note" class="note" hidden></p>
+
+    <button id="open-ar" class="primary">Open AR view</button>
+    <p id="ar-note" class="note"></p>
+
+    <section>
+      <h2>Position</h2>
+      <p id="position-note" class="note">Waiting for GPS. This can take up to a minute indoors.</p>
+      <dl>
+        <div><dt>Latitude</dt><dd id="lat">–</dd></div>
+        <div><dt>Longitude</dt><dd id="lon">–</dd></div>
+        <div><dt>Accuracy</dt><dd id="acc">–</dd></div>
+        <div><dt>Altitude</dt><dd id="alt">–</dd></div>
+        <div><dt>Speed</dt><dd id="speed">–</dd></div>
+        <div><dt>Direction of travel</dt><dd id="course">–</dd></div>
+        <div><dt>Last fix</dt><dd id="fix">–</dd></div>
+      </dl>
+      <a id="map" target="_blank" rel="noopener noreferrer" hidden>Open in Google Maps</a>
+    </section>
+
+    <section>
+      <h2>Orientation</h2>
+      <dl>
+        <div><dt>How it is held</dt><dd id="posture">–</dd></div>
+        <div><dt>Camera above horizon</dt><dd id="elevation">–</dd></div>
+        <div><dt>Front/back tilt (beta)</dt><dd id="beta">–</dd></div>
+        <div><dt>Left/right tilt (gamma)</dt><dd id="gamma">–</dd></div>
+        <div><dt>Rotation (alpha)</dt><dd id="alpha">–</dd></div>
+        <div><dt>Screen</dt><dd id="screen">–</dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Motion</h2>
+      <p id="motion-note" class="note" hidden></p>
+      <table>
+        <thead><tr><td></td><th scope="col">X</th><th scope="col">Y</th><th scope="col">Z</th></tr></thead>
+        <tbody>
+          <tr id="accel"><th scope="row">Acceleration <small>m/s²</small></th><td>–</td><td>–</td><td>–</td></tr>
+          <tr id="gravity"><th scope="row">With gravity <small>m/s²</small></th><td>–</td><td>–</td><td>–</td></tr>
+          <tr id="spin"><th scope="row">Rotation <small>°/s</small></th><td>–</td><td>–</td><td>–</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<div id="ar" hidden>
+  <video id="camera" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div class="hud">
+    <strong id="ar-heading">–</strong>
+    <span id="ar-position">Waiting for GPS</span>
+    <span id="ar-moved"></span>
+  </div>
+  <button id="close-ar">Close AR</button>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
