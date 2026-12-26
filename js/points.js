@@ -28,6 +28,9 @@ const TOO_FAR = 4; // metres; small aiming mistakes become large ones beyond thi
  * - `added(point, points)` completes a new point. Optional.
  * - `show(points, target)` updates the tool's own part of the panel. `values(points)` fills in the texts. Optional.
  * - `finish(points)` runs when `#aim-finish` is tapped, and gives the text key of a problem, or null. Optional.
+ * - `step(points)` is the text key of the line above the instruction, which says how far along the person is. Optional.
+ * - `results(points)` lists the finished lengths to keep, as { length, unsure }. Optional.
+ * - `losesWork(points)` says whether leaving now would throw away work that is not finished. Optional.
  * - `draw(ctx, view, points, target)` draws the tool's lines. `view` comes from `runTrackedAR` in ar.js.
  */
 export function createPointTool(xr, kind) {
@@ -159,11 +162,14 @@ export function createPointTool(xr, kind) {
   };
 
   const refresh = () => {
-    say('close-ar', 'guideClose');
-    $('aim-value').hidden = $('aim-facts').hidden = $('aim-finish').hidden = $('room-edge').hidden = true;
+    $('tool-value').hidden = $('tool-facts').hidden = $('aim-finish').hidden = $('room-edge').hidden = true;
     kind.show(points, target);
     // Texts can hold the number of the next wall.
-    say('aim-hint', hint(), kind.values?.(points));
+    say('tool-hint', hint(), kind.values?.(points));
+    $('tool-info').classList.toggle('problem', hint() === message.key);
+    const step = kind.step?.(points);
+    $('tool-step').hidden = !step;
+    if (step) say('tool-step', step, kind.values?.(points));
     $('aim-add').setAttribute('aria-disabled', String(!target));
     $('aim-undo').disabled = !history.length;
     $('aim-clear').disabled = !points.length;
@@ -178,7 +184,7 @@ export function createPointTool(xr, kind) {
     } else {
       // Points to the instruction on the screen instead of doing nothing.
       navigator.vibrate?.([40, 60, 40]);
-      $('aim-hint').animate?.({ transform: ['none', 'scale(1.06)', 'none'] }, { duration: 300 });
+      $('tool-hint').animate?.({ transform: ['none', 'scale(1.06)', 'none'] }, { duration: 300 });
     }
     refresh();
   });
@@ -205,8 +211,8 @@ export function createPointTool(xr, kind) {
   return {
     /** The id of this tool's panel in the AR view. */
     panel: 'aim-panel',
-    /** Leaves out the compass directions and the path on the floor. */
-    plain: true,
+    results: () => kind.results?.(points) ?? [],
+    losesWork: () => kind.losesWork?.(points) ?? false,
     update(matrix, frame, space) {
       tracking = !!matrix;
       if (tracking) {

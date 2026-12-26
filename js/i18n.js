@@ -25,6 +25,12 @@ export const t = (key, values = {}) =>
 /** Writes a number's decimals the way the current language does: 1.5 or 1,5. */
 export const localNumber = (text) => (language === 'es' ? text.replace('.', ',') : text);
 
+/** A date and time, short, the way the current language writes them. */
+export const localTime = (time) =>
+  new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(
+    time,
+  );
+
 /**
  * Puts a text on an element and remembers its key, so that changing the language updates it.
  * In index.html, the attribute data-i18n does the same.

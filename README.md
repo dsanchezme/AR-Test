@@ -2,24 +2,23 @@
 
 **Open it on your phone: https://dsanchezme.github.io/AR-Test/**
 
-A small web page that shows where your phone is and which way it is facing.
+A small web app that measures with the phone's camera, for free and without calibration. It has three screens:
 
-- **Position:** latitude, longitude, accuracy, altitude, speed and direction of travel, from GPS
-- **Orientation:** compass heading, tilt, and how the phone is held
-- **Motion:** acceleration and rotation rate
-- **Measuring:** aim the camera at both ends of an object and read its length, on Android phones with ARCore. It needs no calibration.
-- **Walls and rooms:** measure on a wall, even a plain white one, or make the plan of a room with its area.
-- **AR view:** compass directions drawn over the camera. On Android phones with ARCore, Chrome also draws your path on the floor and can measure distances.
+- **Measure:** the length of an object, heights and widths on a wall, or the plan of a room with its area. Your recent measurements and plans are listed below.
+- **Compass:** which way the phone is facing, its GPS position, tilt and motion, also drawn over the camera.
+- **Settings:** the language, and the phone's size for measuring by touching.
 
 ## Use it
 
-1. Open the link above and tap **Start sensors**.
-2. Allow location and motion when the phone asks.
-3. Tap **Open AR view** to see directions over the camera. Allow the camera when asked.
+1. Open the link above. Choose what you want to measure and allow the camera when asked.
+2. The first time, each tool explains itself in a few steps. Tap **Help** at the top to read them again.
+3. Tap **Exit** when you are done. Finished lengths and plans are kept under **Recent**.
 
-The page does not upload or store your readings. It keeps only the phone size you enter, your last room plan and your language, in this browser. Your position leaves the page only if you tap **Open in Google Maps**.
+A room plan is only kept once you tap **See the plan**. If you tap **Exit** before that, the app asks first. The phone's own back button closes the camera without asking.
 
-The app is in English and Spanish. It starts in your browser's language, and the switch at the top changes it. This guide uses the English names.
+The page does not upload your readings. It keeps your recent measurements and plans, the phone size you enter and your language in this browser only. Your position leaves the page only if you tap **Open in Google Maps**.
+
+The app is in English and Spanish. It starts in your browser's language, and you can change it under **Settings**. This guide uses the English names.
 
 ## What works where
 
@@ -36,7 +35,7 @@ This table follows from the browser features the page uses. Only simulated devic
 
 This needs Chrome on an Android phone with ARCore. It does not need the sensors or your location.
 
-1. Tap **Measure with the camera** at the top of the page.
+1. Tap **An object**.
 2. Move the phone slowly about 20 cm from side to side until the circle turns yellow. The phone judges distance by seeing the object from two places.
 3. Put the dot on one end of the object and tap **+**. The ring gets thicker when the phone is steady.
 4. Put the dot on the other end and tap **+**. The length stays on the screen.
@@ -53,7 +52,7 @@ A finished length never changes when you move the phone. If the phone loses its 
 
 Phones often fail to recognise plain walls, so this way uses the floor instead.
 
-1. Tap **Measure on a wall**.
+1. Tap **On a wall**.
 2. Aim at the line where the wall meets the floor and tap **+**. Do the same at another spot on that line, at least 30 cm away. Farther apart is better.
 3. A grid shows where the app thinks the wall is. If it does not lie on the wall, tap **Undo** and mark the points again.
 4. Aim at both ends of what you want to measure, such as the bottom and top of a window, and tap **+** at each.
@@ -62,7 +61,7 @@ It works for flat, vertical walls. Something that sticks out from the wall measu
 
 ## Make the plan of a room
 
-1. Tap **Make the plan of a room**.
+1. Tap **A room**.
 2. Choose a wall whose floor edge you can see. Aim at two spots on the line where it meets the floor and tap **+** at each. A visible stretch of 30 cm is enough.
 3. Go on to the next wall, always in order around the room, until you have marked them all. You never need to mark a corner: the app extends each wall until it meets the next.
 4. If furniture hides the floor edge of a wall, choose **Ceiling edge** and mark the line where that wall meets the ceiling. The first time, the app asks you to aim once at the top of a wall you already marked, to learn the ceiling's height.
@@ -73,9 +72,9 @@ Keep each point within about 4 m, and stay in the same AR view until you finish.
 
 ## Measure by touching
 
-This was the first way to measure. It also needs Chrome on an Android phone with ARCore, and it uses the size of your phone.
+Use this when the camera does not recognise a surface. It also needs Chrome on an Android phone with ARCore, and it uses the size of your phone.
 
-1. Tap **Open AR view** and move the phone slowly until **Set start** lights up.
+1. Tap **Touch with the phone** and move the phone slowly until **Set start** lights up.
 2. Choose which side of the phone will touch the object. That side lights up in yellow.
 3. Touch one end with that side and tap **Set start**.
 4. Move to the other end, touch it with a side of the phone, and tap **Set end**. You can choose a different side here.
@@ -84,20 +83,11 @@ The result is the straight line between the two points, whatever path you took. 
 
 ### Set your phone's size
 
-The phone tracks its camera, so the page needs to know how far each side is from it. Open **Set phone size for measuring** below the AR button, measure the back of the phone with a ruler as the picture shows, and save. You do this once per phone and browser. Until then the page assumes a typical phone, and you should use the same side at both ends.
+The phone tracks its camera, so the app needs to know how far each side is from it. Open **Settings**, then **Phone size**. Measure the back of the phone with a ruler as the picture shows, and save. You do this once per phone and browser. Until then the app assumes a typical phone, and you should use the same side at both ends.
 
 If the phone has several lenses, tap **Find the main camera** there first. Point the phone at something with plenty of detail and cover one lens at a time with a fingertip. The phone vibrates when you cover the right one, then asks you to cover it again to confirm. Measure from the centre of that lens.
 
-**Measure by touching with the phone**, below the size form, offers two short tests with a picture for each step. **Measure an object** needs nothing else. **Check the phone's sizes** needs the corner of a table and suggests a better C and D if they are off.
-
-To check them by hand:
-
-1. Turn off auto-rotate, so that **Left** always means the same side of the phone.
-2. Stand in front of the corner of a table, with the corner pointing at you. Its tip is the mark. A mark on a wall does not work, because the phone has to touch it from both sides and the camera needs a clear view.
-3. In AR, choose **Left**, touch the tip with the middle of the left side and tap **Set start**.
-4. Turn the phone upside down with the camera still facing the same way. Touch the tip with the middle of that same side and tap **Set end**.
-
-The result should be about 0 cm. Turning the phone doubles any mistake in the camera position, so 2 cm means that C or D is about 1 cm off. If you use the same side at both ends and hold the phone at the same angle, C and D cancel out.
+**Start the check**, on the same screen, tests the size. You touch the corner of a table twice with the same side, the second time with the phone upside down. The result should be about 0 cm. Turning the phone doubles any mistake in the camera position, so 2 cm means that C or D is about 1 cm off. The app then suggests better values.
 
 ## Develop
 
@@ -120,8 +110,8 @@ Phones only share location, sensors and camera with pages opened over HTTPS, so 
 | Location or motion is blocked     | Allow it for this site in the browser's site settings, then reload                             |
 | Waiting for GPS for over a minute | Check that location is on, and move near a window or outside                                   |
 | The heading is wrong or jumps     | Move away from metal and magnets, and move the phone in a figure of eight                      |
-| "Finding position" stays in AR    | Move slowly in good light and point at a surface with some texture                             |
-| No **Set start** button in AR     | The browser or phone does not support tracked AR. Try Chrome, with Google Play Services for AR |
+| "Finding position" stays          | Move slowly in good light and point at a surface with some texture                             |
+| There are no measuring tools      | The browser or phone does not support tracked AR. Try Chrome, with Google Play Services for AR |
 | The circle stays dashed           | Move slowly around the object in good light, or aim at a part with more detail                 |
 | A length has a **?**              | The phone lost its bearings after you measured. Undo or clear, and measure again               |
 

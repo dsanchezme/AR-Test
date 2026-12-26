@@ -1,22 +1,37 @@
+/*
+ * Colours have one meaning each. Yellow is the measuring tape: lengths, points and the buttons that set them.
+ * Green is for everything else that can be tapped. Red is north, and problems that need attention.
+ */
 :root {
   color-scheme: light dark;
   --bg: #f3f5f4;
+  --surface: #fff;
   --ink: #14211f;
   --muted: #52625f;
   --line: #cbd4d1;
   --north: #c8281e;
   --action: #0b5d57;
   --on-action: #fff;
+  --notice: #fbefc9;
+  --scene: #123a36; /* the pictures of the tools, and the camera view's panels */
+  --tape: #ffd23f;
+  --on-tape: #14211f;
+  --panel: rgb(8 20 18 / 0.86);
+  --radius: 1rem;
+  --radius-small: 0.65rem;
+  --nav: 4.25rem;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #101817;
+    --surface: #1a2523;
     --ink: #edf3f1;
     --muted: #9db0ac;
     --line: #2d3b38;
     --north: #ff6a5c;
     --action: #7fd6cb;
     --on-action: #08201d;
+    --notice: #3a3115;
   }
 }
 * {
@@ -34,54 +49,330 @@ body {
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
-main {
-  max-width: 30rem;
-  margin: auto;
-  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(2rem, env(safe-area-inset-bottom));
-}
-#intro {
-  min-height: 60svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
+
+/* Text */
 h1 {
-  font-size: 2rem;
+  margin: 0 0 1.25rem;
+  font-size: 1.75rem;
   line-height: 1.15;
-  margin: 0;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
+h1:focus {
+  outline: none;
+}
 h2 {
+  margin: 2rem 0 0.5rem;
   font-size: 1.15rem;
-  margin: 2rem 0 0.25rem;
 }
-button {
-  font: inherit;
-  font-weight: 600;
-  min-height: 3rem;
-  border: 0;
-  border-radius: 0.5rem;
-  cursor: pointer;
+h3 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1rem;
 }
-.primary {
-  width: 100%;
-  background: var(--action);
-  color: var(--on-action);
-}
-:focus-visible {
-  outline: 3px solid var(--north);
-  outline-offset: 2px;
+p {
+  margin: 0.5rem 0;
 }
 .note {
   color: var(--muted);
   font-size: 0.9rem;
-  margin: 0.5rem 0;
+}
+.notice {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-small);
+  background: var(--notice);
 }
 
+/* Buttons and links */
+button,
+.secondary {
+  font: inherit;
+  font-weight: 600;
+  min-height: 3rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+.primary {
+  background: var(--action);
+  color: var(--on-action);
+}
+.secondary {
+  border: 1px solid var(--action);
+  background: transparent;
+  color: var(--action);
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+.icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Page and main menu */
+main {
+  max-width: 32rem;
+  margin: auto;
+  padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem calc(var(--nav) + 2rem + env(safe-area-inset-bottom));
+}
+#nav {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+#nav a {
+  flex: 1;
+  max-width: 10rem;
+  min-height: var(--nav);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+#nav a:focus-visible {
+  outline-offset: -4px;
+}
+#nav a[aria-current] {
+  color: var(--action);
+  font-weight: 600;
+}
+#nav a[aria-current] .icon {
+  stroke-width: 2.4;
+}
+@media (min-width: 48rem) {
+  #nav {
+    position: static;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #nav a {
+    flex-direction: row;
+    gap: 0.5rem;
+    font-size: 1rem;
+  }
+  main {
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+  }
+}
+
+/* The tools on the first screen */
+#aim-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.tool {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+}
+.tool:active {
+  border-color: var(--action);
+}
+.tool strong {
+  display: block;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.tool > :not(.scene) {
+  padding: 0 0.9rem;
+}
+.tool strong {
+  color: var(--ink);
+}
+.tool > span,
+.tool.row span span {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.tool .scene {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+.tool.main,
+.tool.row {
+  grid-column: 1 / -1;
+}
+.tool.main strong {
+  font-size: 1.3rem;
+}
+.tool.row {
+  flex-direction: row;
+  align-items: center;
+  padding: 0;
+}
+.tool.row .scene {
+  flex: none;
+  align-self: stretch;
+  width: 5.5rem;
+  margin: 0;
+}
+.tool.row > span {
+  padding: 0.75rem 0.9rem;
+}
+.scene {
+  background: var(--scene);
+}
+.scene :is(.shape, .line, .phone) {
+  fill: #2b5d57;
+  stroke: #a9c9c4;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.scene .side {
+  fill: #1f4a45;
+}
+.scene .phone {
+  fill: #08201d;
+  stroke: #fff;
+}
+.scene .dot {
+  fill: #a9c9c4;
+}
+.scene .tape {
+  fill: none;
+  stroke: var(--tape);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scene :is(.end, .label) {
+  fill: var(--tape);
+}
+.scene .aim {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.scene text {
+  fill: var(--on-tape);
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* Recent measurements */
+#recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#recent-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 4rem;
+  border-bottom: 1px solid var(--line);
+}
+#recent-list li > :first-child {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0;
+}
+#recent-list strong,
+.link-row strong {
+  display: block;
+}
+#recent-list span span,
+.link-row span span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+#recent-list .open {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+}
+#recent-list .open > svg {
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: #fff;
+}
+#recent-list .remove {
+  flex: none;
+  width: 3rem;
+  display: grid;
+  place-content: center;
+  background: none;
+  color: var(--muted);
+}
+#toast {
+  position: fixed;
+  z-index: 2;
+  inset: auto 1rem calc(var(--nav) + 0.75rem + env(safe-area-inset-bottom));
+  max-width: 30rem;
+  min-height: 3rem;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-small);
+  background: var(--scene);
+  color: #fff;
+}
+#toast span {
+  padding: 0.7rem 0;
+}
+#toast button {
+  background: none;
+  color: var(--tape);
+}
+
+/* Compass */
 .compass {
   position: relative;
-  max-width: 20rem;
-  margin: 0 auto 1.25rem;
+  max-width: 18rem;
+  margin: 0 auto 1rem;
 }
 #dial {
   display: block;
@@ -101,9 +392,7 @@ button {
   font-weight: 600;
   text-anchor: middle;
 }
-#card .north {
-  fill: var(--north);
-}
+#card .north,
 .lubber {
   fill: var(--north);
 }
@@ -115,7 +404,7 @@ button {
   text-align: center;
 }
 .heading strong {
-  font-size: 3.5rem;
+  font-size: 3.25rem;
   line-height: 1;
 }
 .heading span {
@@ -123,6 +412,7 @@ button {
   max-width: 9rem;
 }
 
+/* Lists of readings */
 dl {
   margin: 0;
 }
@@ -130,7 +420,7 @@ dl div {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.55rem 0;
+  padding: 0.6rem 0;
   border-bottom: 1px solid var(--line);
 }
 dt {
@@ -141,12 +431,6 @@ dd {
   font-weight: 600;
   text-align: right;
 }
-#map {
-  display: inline-block;
-  padding: 0.75rem 0;
-  color: var(--action);
-  font-weight: 600;
-}
 table {
   width: 100%;
   table-layout: fixed;
@@ -154,7 +438,7 @@ table {
 }
 th,
 td {
-  padding: 0.55rem 0;
+  padding: 0.6rem 0;
   border-bottom: 1px solid var(--line);
   text-align: right;
   font-weight: 600;
@@ -170,209 +454,100 @@ thead td {
   width: 46%;
 }
 small {
+  font-size: 0.85rem;
+}
+th small {
   white-space: nowrap;
 }
-
-#ar {
-  position: fixed;
-  inset: 0;
-  background: #000;
-  color: #fff;
-  overflow: hidden;
-}
-#ar.xr {
-  background: transparent;
-}
-#ar.xr video {
-  display: none;
-}
-#ar video,
-#ar canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-#ar video {
-  object-fit: cover;
-}
-.hud {
-  position: absolute;
-  left: 1rem;
-  right: 1rem;
-  top: max(1rem, env(safe-area-inset-top));
-  display: grid;
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: rgb(8 20 18 / 0.88);
-}
-.hud strong {
-  font-size: 1.6rem;
-  line-height: 1.2;
-}
-.controls {
-  position: absolute;
-  left: 1rem;
-  right: 1rem;
-  bottom: max(1.5rem, env(safe-area-inset-bottom));
-  display: grid;
-  gap: 0.75rem;
-  justify-items: center;
-}
-#measure-panel,
-.aim-text {
-  width: 100%;
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.75rem 1rem 1rem;
-  border-radius: 0.5rem;
-  background: rgb(8 20 18 / 0.88);
-  text-align: center;
-}
-:is(#measure-value, #aim-value) {
-  font-size: 3rem;
-  line-height: 1.1;
-}
-#measure {
-  margin-top: 0.5rem;
-  background: #ffd23f;
-  color: #14211f;
-}
-#measure:disabled {
-  opacity: 0.5;
-}
-#close-ar {
-  padding: 0 1.5rem;
-  background: #fff;
-  color: #14211f;
-}
-
-/* The text is at the top and the buttons at the bottom, so the middle of the camera picture stays clear. */
-#aim-panel {
-  width: 100%;
-}
-.aim-text {
-  position: fixed;
-  top: max(1rem, env(safe-area-inset-top));
-  left: 1rem;
-  width: auto;
-  right: 1rem;
-}
-#aim-hint {
-  min-height: 2.7em; /* keeps the buttons still when the text changes length */
-  display: grid;
-  place-content: center;
-  font-size: 1.1rem;
-  line-height: 1.35;
-}
-#aim-facts {
-  white-space: normal;
-  color: #c5d3d0;
-}
-.aim-buttons {
-  display: grid;
-  grid-template-columns: 1fr 5rem 1fr;
-  gap: 0.75rem;
-  align-items: center;
-}
-.aim-buttons button {
-  background: rgb(8 20 18 / 0.88);
-  color: #fff;
-}
-.aim-buttons button:disabled {
-  color: rgb(255 255 255 / 0.5);
-}
-#aim-add[aria-disabled='true'] {
-  opacity: 0.6;
-}
-#aim-add {
-  height: 5rem;
-  border-radius: 50%;
-  background: #ffd23f;
-  color: #14211f;
-  font-size: 2.75rem;
-  line-height: 1;
-}
-
-#phone summary,
-#guide summary {
+summary {
+  margin-top: 1.5rem;
   padding: 0.75rem 0;
   color: var(--action);
   font-weight: 600;
   cursor: pointer;
 }
-#phone svg {
+
+/* Settings */
+.link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 3rem;
+  margin: -0.75rem 0 0.25rem -0.4rem;
+  color: var(--action);
+  font-weight: 600;
+  text-decoration: none;
+}
+#view-phone > svg {
   display: block;
   width: 13rem;
   margin: auto;
 }
-#phone svg .body {
+#view-phone > svg .body {
   fill: none;
   stroke: var(--ink);
   stroke-width: 2;
 }
-#phone svg .lens {
+#view-phone > svg .lens {
   fill: var(--ink);
 }
-#phone svg path {
+#view-phone > svg path {
   fill: none;
   stroke: var(--north);
   stroke-width: 1.5;
 }
-#phone svg text {
+#view-phone > svg text {
   fill: var(--ink);
   font-size: 14px;
   font-weight: 600;
   text-anchor: middle;
 }
-#phone label {
+#phone-form label {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 0.4rem 0;
 }
-#phone input {
+#phone-form input {
   flex: none;
-  width: 6rem;
-  min-height: 2.75rem;
-  padding: 0 0.6rem;
+  width: 6.5rem;
+  min-height: 3rem;
+  padding: 0 0.75rem;
   border: 1px solid var(--muted);
-  border-radius: 0.4rem;
-  background: transparent;
+  border-radius: 0.5rem;
+  background: var(--surface);
   color: inherit;
   font: inherit;
   text-align: right;
 }
-#phone form button {
-  margin-top: 0.5rem;
-}
 
-/* The side of the phone that the tape measure uses is lit up. */
-#ar[data-side='left'] {
-  box-shadow: inset 8px 0 #ffd23f;
-}
-#ar[data-side='right'] {
-  box-shadow: inset -8px 0 #ffd23f;
-}
-#ar[data-side='top'] {
-  box-shadow: inset 0 8px #ffd23f;
-}
-#ar[data-side='bottom'] {
-  box-shadow: inset 0 -8px #ffd23f;
-}
+/* A choice between a few options, side by side. `currentColor` makes it fit the page and the camera view. */
 .choices {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 0.4rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  border: 0;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
 }
-.choices legend {
-  margin: 0 auto 0.4rem;
-  font-size: 0.9rem;
+.choices label {
+  position: relative;
 }
 .choices input {
   position: absolute;
@@ -381,31 +556,30 @@ small {
 .choices span {
   display: grid;
   place-content: center;
+  height: 100%;
   min-height: 2.75rem;
-  border: 1px solid #fff;
-  border-radius: 0.4rem;
+  padding: 0.25rem;
+  border-radius: 0.45rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
 }
 .choices input:checked + span {
-  background: #fff;
-  color: #14211f;
+  background: var(--action);
+  color: var(--on-action);
   font-weight: 600;
 }
 .choices input:focus-visible + span {
-  outline: 3px solid #ffd23f;
+  outline: 3px solid var(--action);
   outline-offset: 2px;
 }
 
-.secondary {
-  width: 100%;
-  border: 1px solid var(--action);
-  background: transparent;
-  color: var(--action);
-}
+/* Dialogs */
 dialog {
   width: min(28rem, calc(100% - 2rem));
   padding: 1.25rem;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   background: var(--bg);
   color: var(--ink);
 }
@@ -415,12 +589,20 @@ dialog::backdrop {
 dialog h2 {
   margin: 0 0 0.75rem;
 }
+dialog > button:last-child {
+  margin-bottom: 0;
+}
+#plan-picture {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-small);
+}
 #lens-finder video {
   display: block;
   width: 100%;
   height: 38svh;
   border: 6px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-small);
   background: #000;
   object-fit: cover;
 }
@@ -434,92 +616,286 @@ dialog h2 {
   font-size: 1.1rem;
 }
 
-#guide h3 {
-  margin: 1.5rem 0 0;
-  font-size: 1rem;
+/*
+ * The camera view. Every tool has the same places: exit, name and help at the top with the instruction below,
+ * and the result and buttons at the bottom. The middle of the picture stays clear.
+ */
+#ar {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: calc(0.75rem + env(safe-area-inset-top)) 0.75rem calc(1rem + env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: #000;
+  color: #fff;
 }
-#guide p {
-  margin: 0.25rem 0 0.75rem;
+#ar.xr {
+  background: transparent;
 }
-.primary:disabled {
-  opacity: 0.5;
-}
-#ar:is(.guided, .plain) .hud {
+#ar.xr video {
   display: none;
 }
-#ar:not(.guided) :is(#guide-picture, #measure-status),
-#ar[data-step='result'] :is(#guide-picture, #measure-status) {
+#ar :is(video, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#ar video {
+  object-fit: cover;
+}
+#ar :focus-visible,
+#ar .choices input:focus-visible + span {
+  outline-color: var(--tape);
+}
+.ar-top,
+.ar-bottom,
+#touch-panel,
+#aim-panel {
+  position: relative;
+  display: grid;
+  gap: 0.6rem;
+}
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-small);
+  background: var(--panel);
+  text-align: center;
+}
+.panel small {
+  color: #c5d3d0;
+}
+.ar-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ar-bar button {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.9rem 0 0.65rem;
+  border-radius: 1.5rem;
+  background: var(--panel);
+  color: #fff;
+}
+.ar-bar button:last-child {
+  justify-self: end;
+}
+#ar-title {
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: 0 1px 6px #000;
+}
+#hud strong {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+#ar.exploring :is(#tool-info, #tool-result),
+#ar:not(.exploring) #hud,
+#tool-result:has(#tool-value[hidden]):has(#tool-facts[hidden]) {
   display: none;
 }
-#ar.guided #measure-hint {
-  font-size: 1.15rem;
+#tool-hint {
+  min-height: 2.7em; /* keeps the panel still when the text changes length */
+  display: grid;
+  place-content: center;
+  font-size: 1.1rem;
   line-height: 1.35;
 }
-#measure-status {
-  justify-self: center;
-  margin-top: 0.4rem;
-  padding: 0.35rem 0.8rem;
-  border-radius: 0.4rem;
-  background: #5c3a00;
-  font-weight: 600;
+#tool-info.problem {
+  background: #7a2418;
 }
-#measure-status.ready {
-  background: #0b5d57;
+#tool-value {
+  font-size: 2.75rem;
+  line-height: 1.1;
 }
-#measure[aria-disabled='true'] {
-  opacity: 0.5;
+.tape-button {
+  background: var(--tape);
+  color: var(--on-tape);
+}
+.finish {
+  background: #fff;
+  color: var(--on-tape);
+}
+#touch-set[aria-disabled='true'],
+#aim-add[aria-disabled='true'] {
+  opacity: 0.6;
+}
+.aim-buttons {
+  display: grid;
+  grid-template-columns: 1fr 5rem 1fr;
+  gap: 0.75rem;
+  align-items: center;
+}
+.aim-buttons button:not(.tape-button) {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.5rem 0.25rem;
+  background: var(--panel);
+  color: #fff;
+  font-size: 0.9rem;
+}
+.aim-buttons button:disabled {
+  opacity: 1;
+  color: rgb(255 255 255 / 0.5);
+}
+#aim-add {
+  height: 5rem;
+  border-radius: 50%;
+  font-size: 2.75rem;
+  line-height: 1;
+}
+#ar .choices {
+  padding: 0.6rem;
+  border: 0;
+  background: var(--panel);
+}
+#ar .choices legend {
+  float: left; /* puts it inside the box instead of on its edge */
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-size: 0.9rem;
+  text-align: center;
+}
+#ar .choices {
+  grid-auto-flow: row;
+}
+#sides {
+  grid-template-columns: repeat(4, 1fr);
+}
+#room-edge {
+  grid-template-columns: repeat(3, 1fr);
+}
+#ar .choices span {
+  font-size: 0.95rem;
+}
+#ar .choices input:checked + span {
+  background: #fff;
+  color: var(--on-tape);
 }
 
-/* The picture of each guided step. The phone's yellow side touches the object or the corner. */
-#guide-picture {
+/* The side of the phone that measures by touching is lit up. */
+#ar[data-side='left'] {
+  box-shadow: inset 8px 0 var(--tape);
+}
+#ar[data-side='right'] {
+  box-shadow: inset -8px 0 var(--tape);
+}
+#ar[data-side='top'] {
+  box-shadow: inset 0 8px var(--tape);
+}
+#ar[data-side='bottom'] {
+  box-shadow: inset 0 -8px var(--tape);
+}
+
+/* The sheet with help and questions */
+#sheet {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  background: rgb(0 0 0 / 0.5);
+}
+#sheet > div {
+  width: 100%;
+  max-width: 32rem;
+  max-height: 100%;
+  margin: auto auto 0;
+  padding: 1.5rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  overflow: auto;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: #0d1c1a;
+}
+#sheet h2 {
+  margin: 0 0 1rem;
+  font-size: 1.35rem;
+}
+#sheet ol {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+#sheet li {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  gap: 0.75rem;
+  counter-increment: step;
+}
+#sheet li::before {
+  content: counter(step);
+  display: grid;
+  place-content: center;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--tape);
+  color: var(--on-tape);
+  font-weight: 700;
+}
+#sheet .single li {
+  display: block;
+}
+#sheet .single li::before {
+  content: none;
+}
+#sheet button {
+  display: block;
+  width: 100%;
+}
+#sheet .plain {
+  margin-top: 0.5rem;
+  background: none;
+  color: #fff;
+}
+
+/* The picture and status of each step of the size check. The phone's yellow side touches the corner. */
+#check-picture {
   width: 100%;
   height: 5.5rem;
 }
-#guide-picture :is(.object, .corner) {
+#ar:not([data-step='touch'], [data-step='turned']) #check-picture {
+  display: none;
+}
+#check-picture .corner {
   fill: #7d8f8b;
 }
-#guide-picture .phone rect {
+#check-picture .phone {
+  transform: translate(120px, 52px);
+}
+#check-picture .phone rect {
   fill: #08201d;
   stroke: #fff;
   stroke-width: 2;
 }
-#guide-picture .phone circle {
+#check-picture .phone circle {
   fill: #fff;
 }
-#guide-picture .phone path {
-  stroke: #ffd23f;
+#check-picture .phone path {
+  stroke: var(--tape);
   stroke-width: 5;
   stroke-linecap: round;
 }
-#ar:is([data-step='start'], [data-step='end']) .corner,
-#ar:is([data-step='touch'], [data-step='turned']) .object {
-  display: none;
-}
-#ar[data-step='start'] .phone {
-  transform: translate(50px, 51px);
-}
-#ar[data-step='end'] .phone {
-  transform: translate(180px, 51px);
-  animation: guide-move 3s ease-in-out infinite;
-}
-#ar[data-step='touch'] .phone {
-  transform: translate(120px, 52px);
-}
 #ar[data-step='turned'] .phone {
   transform: translate(120px, 52px) rotate(180deg);
-  animation: guide-turn 3s ease-in-out infinite;
+  animation: check-turn 3s ease-in-out infinite;
 }
-@keyframes guide-move {
-  0%,
-  15% {
-    transform: translate(50px, 51px);
-  }
-  60%,
-  100% {
-    transform: translate(180px, 51px);
-  }
-}
-@keyframes guide-turn {
+@keyframes check-turn {
   0%,
   15% {
     transform: translate(120px, 52px) rotate(0deg);
@@ -529,83 +905,47 @@ dialog h2 {
     transform: translate(120px, 52px) rotate(180deg);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  #guide-picture .phone {
-    animation: none !important;
-  }
+#tool-status {
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.4rem;
+  background: #5c3a00;
+  font-weight: 600;
 }
-#ar.flipped .controls {
+#tool-status.ready {
+  background: #0b5d57;
+}
+#ar.flipped {
+  flex-direction: column-reverse;
+}
+#ar.flipped :is(.ar-top, .ar-bottom) {
   transform: rotate(180deg);
 }
 
-#languages {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 1rem;
+/* With the phone on its side, the instruction goes on the left and the buttons on the right. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  #ar {
+    flex-direction: row;
+  }
+  .ar-top,
+  .ar-bottom {
+    width: 17rem;
+    align-content: start;
+  }
+  .ar-bottom {
+    align-content: end;
+  }
+  .ar-bar {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+  #ar-title {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
 }
-#languages input {
-  position: absolute;
-  opacity: 0;
-}
-#languages span {
-  display: grid;
-  place-content: center;
-  min-height: 2.75rem;
-  padding: 0 0.9rem;
-  border: 1px solid var(--action);
-  color: var(--action);
-  cursor: pointer;
-}
-#languages label:first-child span {
-  border-radius: 0.5rem 0 0 0.5rem;
-}
-#languages label:last-child span {
-  border-left: 0;
-  border-radius: 0 0.5rem 0.5rem 0;
-}
-#languages input:checked + span {
-  background: var(--action);
-  color: var(--on-action);
-  font-weight: 600;
-}
-#languages input:focus-visible + span {
-  outline: 3px solid var(--north);
-  outline-offset: 2px;
-}
-
-#aim-finish {
-  width: 100%;
-  margin-bottom: 0.75rem;
-  background: #fff;
-  color: #14211f;
-}
-#aim-tools .note {
-  margin-bottom: 1.25rem;
-}
-#plan-picture {
-  display: block;
-  width: 100%;
-  border-radius: 0.5rem;
-}
-#plan-save {
-  margin-bottom: 0.75rem;
-}
-#room-edge {
-  margin: 0 0 0.75rem;
-  padding: 0.6rem 0.75rem 0.75rem;
-  border-radius: 0.5rem;
-  background: rgb(8 20 18 / 0.88);
-  text-align: center;
-  grid-auto-flow: row;
-  grid-template-columns: repeat(3, 1fr);
-}
-#room-edge span {
-  height: 100%;
-  padding: 0.25rem;
-  line-height: 1.2;
-}
-#room-edge legend {
-  float: left; /* puts it inside the box instead of on its edge */
-  grid-column: 1 / -1;
-  margin: 0;
+@media (prefers-reduced-motion: reduce) {
+  #check-picture .phone {
+    animation: none !important;
+  }
 }

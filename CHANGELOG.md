@@ -4,6 +4,12 @@ Dates are in Colombia time.
 
 ## 2026-12-26
 
+- Redesigned the whole app around three screens: Measure, Compass and Settings
+- Every camera tool has the same layout, and explains itself the first time and under Help
+- Finished lengths and room plans are kept in a list of recent ones, where each can be deleted
+- Leaving an unfinished room plan with the exit button asks first
+- Joined the two ways of measuring by touching into one tool, and moved the phone size and its check to Settings
+- The compass starts by itself once it has been allowed, and GPS stops while another screen is open
 - Room plan: walls can be marked by the ceiling edge, or by a picture or furniture on them, when the floor edge is hidden
 
 ## 2026-12-25

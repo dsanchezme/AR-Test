@@ -1,7 +1,8 @@
-// The tape measure in tracked AR: tap to set the start, move the phone, tap to set the end.
+// Measures by touching both ends of an object with a side of the phone, in tracked AR.
 import { separation, sideOffset } from './math.js';
 import { $, set, distance } from './dom.js';
 import { t, say } from './i18n.js';
+import { drawLine, drawPoint } from './draw.js';
 import { phoneSize, phoneSizeKnown } from './phone.js';
 
 const chosenSide = () => document.querySelector('input[name=side]:checked').value;
@@ -13,65 +14,76 @@ export function sidePosition(matrix, side) {
 }
 
 /**
- * Creates the tape measure and keeps its panel up to date.
- * Call `update` with the phone's WebXR transform matrix on every frame, or null while tracking is lost.
+ * Creates the tape measure for a running WebXR session and keeps its panel up to date.
  * It measures from the middle of the chosen side of the phone, not from the camera.
- * Call `tap` for the button, which sets the start, sets the end, then clears both.
+ * Its button sets the start, sets the end, then begins another measurement.
  */
-export function createMeasure() {
+export function createMeasure(xr) {
   let position = null;
   let start = null;
   let end = null;
-
-  const show = (hint, values) => {
-    const to = end ?? position;
-    if (start && to) {
-      const { straight, level, height } = separation(start, to);
-      const rise = t(height < 0 ? 'movedDown' : 'movedUp', { distance: distance(Math.abs(height)) });
-      set('measure-value', distance(straight));
-      set('measure-parts', t('measureParts', { level: distance(level), height: rise }));
-    }
-    $('measure-value').hidden = $('measure-parts').hidden = !start;
-    say('measure-hint', hint, values);
-    say('measure', end ? 'measureAgain' : start ? 'measureEnd' : 'measureStart');
-    // A point can only be set while the position is known.
-    $('measure').disabled = !position && !end;
-    $('measure').removeAttribute('aria-disabled');
-    $('sides').hidden = !!end;
-  };
+  const lengths = []; // the finished ones, to keep when AR closes
 
   const refresh = () => {
     const side = chosenSide();
-    const values = { side: t(`${side}Side`) };
     $('ar').dataset.side = end ? '' : side;
-    say('close-ar', 'closeAR');
-    if (end) show('measureDone');
-    else if (!position) show('measureSearching');
-    else if (start) show('measureTouchEnd', values);
-    else show(phoneSizeKnown() ? 'measureTouchStart' : 'measureTouchStartNoSize', values);
+    $('sides').hidden = !!end;
+
+    let hint = phoneSizeKnown() ? 'measureTouchStart' : 'measureTouchStartNoSize';
+    if (end) hint = 'measureDone';
+    else if (!position) hint = 'measureSearching';
+    else if (start) hint = 'measureTouchEnd';
+    say('tool-hint', hint, { side: t(`${side}Side`) });
+    $('tool-step').hidden = !!end;
+    say('tool-step', 'stepOf', { step: start ? 2 : 1, steps: 2 });
+
+    const to = end ?? position;
+    $('tool-value').hidden = $('tool-facts').hidden = !start;
+    if (start && to) {
+      const { straight, level, height } = separation(start, to);
+      const rise = t(height < 0 ? 'movedDown' : 'movedUp', { distance: distance(Math.abs(height)) });
+      set('tool-value', distance(straight));
+      set('tool-facts', t('measureParts', { level: distance(level), height: rise }));
+    }
+
+    say('touch-set', end ? 'measureAgain' : start ? 'measureEnd' : 'measureStart');
+    // A point can only be set while the position is known.
+    $('touch-set').disabled = !position && !end;
+    $('touch-set').removeAttribute('aria-disabled');
   };
 
+  const tap = () => {
+    if (end) {
+      start = end = null;
+    } else if (!position) {
+      return;
+    } else if (start) {
+      end = position;
+      lengths.push({ length: separation(start, end).straight, unsure: false });
+    } else {
+      start = position;
+    }
+    navigator.vibrate?.(60);
+    refresh();
+  };
+
+  const listening = new AbortController();
+  $('touch-set').addEventListener('click', tap, { signal: listening.signal });
+  xr.addEventListener('end', () => listening.abort());
+
   return {
-    get start() {
-      return start;
-    },
-    /** The end point, or the side of the phone while still measuring. */
-    get end() {
-      return end ?? position;
-    },
-    get finished() {
-      return end !== null;
-    },
+    panel: 'touch-panel',
+    results: () => lengths,
     update(matrix) {
       position = matrix && sidePosition(matrix, chosenSide());
       refresh();
     },
-    tap() {
-      if (end) start = end = null;
-      else if (!position) return;
-      else if (start) end = position;
-      else start = position;
-      refresh();
+    draw(ctx, view) {
+      const to = end ?? position;
+      if (!start || !to) return;
+      drawLine(ctx, view, start, to);
+      drawPoint(ctx, view.point(start));
+      if (end) drawPoint(ctx, view.point(end));
     },
     /** Points from before a tracking restart no longer line up, so an unfinished measurement is dropped. */
     restart() {

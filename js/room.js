@@ -17,7 +17,7 @@ import { separation } from './math.js';
 import { createPointTool } from './points.js';
 import { drawLine } from './draw.js';
 import { $ } from './dom.js';
-import { t, say } from './i18n.js';
+import { t } from './i18n.js';
 
 const FEWEST_WALLS = 3;
 const STEP = 0.4; // metres to the side between two sights of one spot
@@ -41,6 +41,7 @@ const wallsOf = (points) => {
   return walls;
 };
 const halfMarked = (points) => onWalls(points).length % 2 === 1;
+const complete = (points) => !halfMarked(points) && wallsOf(points).length >= FEWEST_WALLS;
 const edge = () => document.querySelector('input[name=edge]:checked').value;
 
 /** `finished` receives the corners of the room, as described in geometry.js. */
@@ -91,7 +92,9 @@ export const createRoom = (finished) => (xr) => {
       if (ceilingOf(points) === null) return 'roomHeight';
       return halfMarked(points) ? 'roomCeilingSecond' : 'roomCeilingFirst';
     },
-    values: (points) => ({ number: wallsOf(points).length + 1 }),
+    values: (points) => ({ number: wallsOf(points).length + 1, count: wallsOf(points).length }),
+    step: (points) => (complete(points) ? 'roomReady' : 'roomProgress'),
+    losesWork: (points) => points.length > 0,
     reject(point, points, { role }) {
       if (role === 'height' || role === 'sight' || !halfMarked(points)) return null;
       const start = onWalls(points).at(-1).position;
@@ -100,10 +103,8 @@ export const createRoom = (finished) => (xr) => {
       return previous && parallel(previous, [start, point]) ? 'roomParallel' : null;
     },
     show(points) {
-      const ready = !halfMarked(points) && wallsOf(points).length >= FEWEST_WALLS;
       $('room-edge').hidden = false;
-      $('aim-finish').hidden = $('aim-facts').hidden = !ready;
-      if (ready) say('aim-facts', 'roomReady');
+      $('aim-finish').hidden = !complete(points);
     },
     finish(points) {
       // The points are read together at the end, after all of ARCore's corrections.

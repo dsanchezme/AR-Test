@@ -2,8 +2,8 @@
 import { wrap, dot, cardinal, headingOf, xrToWorld, headingToward } from './math.js';
 import { $, set, num, direction, coordinate } from './dom.js';
 import { t, say } from './i18n.js';
-import { createMeasure } from './measure.js';
 import { state, viewAxes } from './sensors.js';
+import { closeSheet, confirmLeaving } from './sheet.js';
 
 const EYE_HEIGHT = 1.2; // metres from phone to floor, a guess used to draw the trail
 const NEAR = -0.05; // closest depth that is drawn, in camera space
@@ -65,25 +65,6 @@ function drawHorizon(project) {
   ctx.shadowBlur = 0;
 }
 
-function drawTape(view, tool) {
-  const line = view.line(tool.start, tool.end);
-  ctx.strokeStyle = ctx.fillStyle = '#ffd23f';
-  ctx.lineWidth = 4;
-  if (line) {
-    ctx.beginPath();
-    ctx.moveTo(line.from.x, line.from.y);
-    ctx.lineTo(line.to.x, line.to.y);
-    ctx.stroke();
-  }
-  for (const point of tool.finished ? [tool.start, tool.end] : [tool.start]) {
-    const p = view.point(point);
-    if (!p) continue;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 8, 0, 7);
-    ctx.fill();
-  }
-}
-
 function updateHud(heading, moved) {
   set('ar-heading', heading === null ? t('compassWaiting') : direction(heading));
   if (state.position) {
@@ -99,6 +80,7 @@ async function startCameraAR() {
   const session = { stop: null };
   ar = session;
   $('ar').hidden = false;
+  $('ar').classList.add('exploring');
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
@@ -141,7 +123,7 @@ async function startCameraAR() {
 
 /* AR with WebXR: also tracks how far the phone has moved, in metres. Chrome on Android. */
 
-async function startTrackedAR(createTool, { features = [], failed } = {}) {
+async function startTrackedAR(createTool, { features = [], failed, note = 'aim-note', finished } = {}) {
   $('ar').hidden = false; // the overlay root has to be visible when the session starts
   $('ar').classList.add('xr');
   let xr;
@@ -154,20 +136,23 @@ async function startTrackedAR(createTool, { features = [], failed } = {}) {
     const gl = document.createElement('canvas').getContext('webgl', { xrCompatible: true, alpha: true });
     await xr.updateRenderState({ baseLayer: new XRWebGLLayer(xr, gl) });
     const space = await xr.requestReferenceSpace('local');
-    runTrackedAR(xr, gl, space, createTool(xr));
+    runTrackedAR(xr, gl, space, createTool(xr), finished);
   } catch (error) {
     console.warn('WebXR did not start', error);
     await xr?.end().catch(() => {});
     $('ar').classList.remove('xr');
-    if (failed) closeAR(failed, 'aim-note');
+    if (failed) closeAR(failed, note);
     else await startCameraAR();
   }
 }
 
-// `tool` is the camera measuring tool, the tape measure or a guided test. All have `update` and `restart`.
-// A tool with `draw` draws itself. The others have `start`, `end` and `finished`, and `tap` for their button.
-function runTrackedAR(xr, gl, space, tool) {
-  const panel = tool.panel ?? 'measure-panel';
+// What runs when there is nothing to measure: compass directions and the path walked.
+const createExplorer = () => ({ compass: true, update() {}, restart() {} });
+
+// Every tool has `update`, called on each frame, and `restart`, for when tracking starts over. A tool with
+// `compass` shows directions and the path. The others draw themselves with `draw` and have a `panel` of buttons.
+// They can also have `results` and `losesWork`, described in points.js.
+function runTrackedAR(xr, gl, space, tool, finished) {
   let origin = null; // where the phone was when AR opened
   let north = null; // running average of the compass heading of the WebXR -z axis
   let trail = [];
@@ -237,7 +222,7 @@ function runTrackedAR(xr, gl, space, tool) {
     };
 
     tool.update(pose.emulatedPosition ? null : m, frame, space);
-    if (tool.plain) {
+    if (!tool.compass) {
       tool.draw(ctx, screenView);
       return;
     }
@@ -287,14 +272,11 @@ function runTrackedAR(xr, gl, space, tool) {
         : [num(Math.hypot(...delta), 2, ' m')];
       set('ar-moved', t('sinceOpening', { distance: moved.join(', ') }));
     }
-    if (tool.start && tool.end) drawTape(screenView, tool);
     updateHud(north ? wrap(xrHeading + offset) : null, $('ar-moved').textContent);
   };
 
-  const onTap = () => tool.tap?.();
-  $('measure').addEventListener('click', onTap);
-  $(panel).hidden = false;
-  $('ar').classList.toggle('plain', !!tool.plain);
+  if (tool.panel) $(tool.panel).hidden = false;
+  $('ar').classList.toggle('exploring', !!tool.compass);
   tool.update(null);
   space.addEventListener('reset', () => {
     origin = null;
@@ -302,19 +284,19 @@ function runTrackedAR(xr, gl, space, tool) {
     tool.restart();
   });
 
-  ar = { stop: () => xr.end().catch(() => {}) };
+  ar = { stop: () => xr.end().catch(() => {}), losesWork: tool.losesWork };
   // Also runs when the phone's back button ends the session.
   xr.addEventListener('end', () => {
-    $('measure').removeEventListener('click', onTap);
-    $(panel).hidden = true;
+    if (tool.panel) $(tool.panel).hidden = true;
     delete $('ar').dataset.side;
     delete $('ar').dataset.step;
-    $('ar').classList.remove('guided', 'flipped', 'plain');
-    say('close-ar', 'closeAR');
+    $('ar').classList.remove('flipped');
+    $('tool-info').classList.remove('problem');
     if (ar) {
       ar.stop = null;
       closeAR();
     }
+    finished?.(tool.results?.() ?? []);
   });
   set('ar-moved', '');
   xr.requestAnimationFrame(onFrame);
@@ -325,6 +307,7 @@ export function closeAR(message, note = 'ar-note') {
   const running = ar;
   ar = null;
   const stopped = running?.stop?.();
+  closeSheet();
   $('ar').hidden = true;
   $('ar').classList.remove('xr');
   if (message) {
@@ -334,13 +317,19 @@ export function closeAR(message, note = 'ar-note') {
   return stopped;
 }
 
-/** Works out which kind of AR this browser has and explains it under the button. */
+/** Closes the AR view from its button. It asks first if that would throw away unfinished work. */
+export function leaveAR() {
+  if (ar?.losesWork?.()) confirmLeaving(() => closeAR());
+  else closeAR();
+}
+
+/** Works out which kind of AR this browser has and shows what it can do. */
 export async function describeAR() {
   trackingSupported = (await navigator.xr?.isSessionSupported('immersive-ar').catch(() => false)) ?? false;
   $('aim-tools').hidden = !trackingSupported;
   $('aim-note').hidden = trackingSupported;
   say('aim-note', 'aimUnsupported');
-  $('phone').hidden = $('guide').hidden = !trackingSupported;
+  $('phone-setting').hidden = !trackingSupported;
   say('ar-note', trackingSupported ? 'arTracked' : 'arCamera');
 }
 
@@ -349,14 +338,16 @@ let opening = false;
 /**
  * Opens the best AR view this browser supports. Call it from a tap.
  * `createTool` makes what tracked AR runs, from the WebXR session. `options.features` lists the WebXR
- * features it needs. With `options.failed`, a text key, that text is shown if tracked AR does not start.
- * Without it, the camera view opens instead.
+ * features it needs. With `options.failed`, a text key, that text is shown in the element `options.note` if
+ * tracked AR does not start. Without it, the camera view opens instead. `options.finished` receives the
+ * tool's results when AR closes, also with the phone's back button. Resolves to whether AR is open.
  */
-export async function openAR(createTool = createMeasure, options) {
-  if (opening || ar) return;
+export async function openAR(createTool = createExplorer, options) {
+  if (opening || ar) return false;
   opening = true;
   try {
     await (trackingSupported ? startTrackedAR(createTool, options) : startCameraAR());
+    return ar !== null;
   } finally {
     opening = false;
   }

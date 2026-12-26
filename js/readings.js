@@ -1,4 +1,4 @@
-// Shows the latest sensor values on the main page.
+// Shows the latest sensor values on the compass screen.
 import { cardinal, headingOf, elevationOf } from './math.js';
 import { $, set, has, num, degrees, direction, coordinate } from './dom.js';
 import { t, say } from './i18n.js';
@@ -38,6 +38,7 @@ export function requestRender() {
 }
 
 function render() {
+  if ($('view-compass').hidden) return;
   const view = viewAxes();
   if (view) {
     const heading = headingOf(view);
