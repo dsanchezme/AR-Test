@@ -361,35 +361,36 @@ small {
 #ar[data-side='bottom'] {
   box-shadow: inset 0 -8px #ffd23f;
 }
-#sides {
+.choices {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 0.4rem;
   margin: 0.5rem 0 0;
   padding: 0;
   border: 0;
 }
-#sides legend {
+.choices legend {
   margin: 0 auto 0.4rem;
   font-size: 0.9rem;
 }
-#sides input {
+.choices input {
   position: absolute;
   opacity: 0;
 }
-#sides span {
+.choices span {
   display: grid;
   place-content: center;
   min-height: 2.75rem;
   border: 1px solid #fff;
   border-radius: 0.4rem;
 }
-#sides input:checked + span {
+.choices input:checked + span {
   background: #fff;
   color: #14211f;
   font-weight: 600;
 }
-#sides input:focus-visible + span {
+.choices input:focus-visible + span {
   outline: 3px solid #ffd23f;
   outline-offset: 2px;
 }
@@ -588,4 +589,18 @@ dialog h2 {
 }
 #plan-save {
   margin-bottom: 0.75rem;
+}
+#room-edge {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem 0.75rem;
+  border-radius: 0.5rem;
+  background: rgb(8 20 18 / 0.88);
+  text-align: center;
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+}
+#room-edge legend {
+  float: left; /* puts it inside the box instead of on its edge */
+  grid-column: 1 / -1;
+  margin: 0;
 }

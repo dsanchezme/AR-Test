@@ -128,7 +128,7 @@ export default {
   wallTooNear: 'Los dos puntos están muy juntos. Sepáralos al menos 30 cm.',
 
   roomOpenTool: 'Hacer el plano de una habitación',
-  roomIntro: 'Marca dos puntos en la base de cada pared. Las esquinas se calculan solas, aunque haya muebles.',
+  roomIntro: 'Marca dos puntos en cada pared, en el borde del piso o del techo. Las esquinas se calculan solas.',
   roomWall: 'Pared {number}',
   roomFirst: 'Pared {number}: apunta a la línea donde toca el piso y pulsa +.',
   roomSecond: 'Pared {number}: apunta a otro punto de esa línea, lo más lejos que puedas, y pulsa +.',
@@ -137,6 +137,14 @@ export default {
   roomFinish: 'Ver el plano',
   roomOpen: 'Falta una pared: la última es paralela a la primera y no se juntan.',
   roomCrossed: 'Las paredes se cruzan. Hay que marcarlas en orden, siguiendo la habitación.',
+  roomEdge: '¿Qué borde de la pared se ve?',
+  roomEdgeFloor: 'El del piso',
+  roomEdgeCeiling: 'El del techo',
+  roomNeedsWall: 'Marca primero una pared por el borde del piso. Después podrás usar el techo.',
+  roomHeight: 'Solo una vez: apunta a donde una pared ya marcada toca el techo y pulsa +.',
+  roomCeilingFirst: 'Pared {number}: apunta a la línea donde toca el techo y pulsa +.',
+  roomCeilingSecond: 'Pared {number}: apunta a otro punto de la línea del techo, lo más lejos que puedas, y pulsa +.',
+  roomLookUp: 'Apunta hacia arriba, al borde entre la pared y el techo.',
 
   planOpen: 'Ver el último plano',
   planTitle: 'Plano de la habitación',

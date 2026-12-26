@@ -1,8 +1,9 @@
 // Maths for walls, floors and rooms, with no browser calls. Points are [x, y, z] in WebXR axes, with y up.
-// A wall is a pair of points on the line where it meets the floor. A corner is [x, z], seen from above.
+// A wall is a pair of points on it, on the line where it meets the floor or the ceiling. A corner is [x, z], seen from above.
 import { dot, separation } from './math.js';
 
 const LEVEL_TOLERANCE = 0.1; // metres between two readings of the same floor
+const LOWEST_CEILING = 1.5; // metres above the floor
 const PARALLEL = Math.sin((15 * Math.PI) / 180); // walls that differ by less than 15° have no useful corner
 
 const subtract = (a, b) => a.map((v, i) => v - b[i]);
@@ -35,6 +36,19 @@ export function meetFloor(camera, forward, surface, known) {
   if (surface && Math.abs(surface[1] - height) < LEVEL_TOLERANCE) return surface;
   return meetPlane(camera, forward, [0, height, 0], [0, 1, 0]);
 }
+
+/**
+ * Where a line of sight meets the top of one of the marked walls, or null if that is not clearly above the floor.
+ * Inside a room, the nearest wall is the one in view.
+ */
+export function meetWallTop(camera, forward, walls) {
+  const spots = walls.map((wall) => meetWall(camera, forward, wall)).filter(Boolean);
+  const [nearest] = spots.sort((a, b) => separation(camera, a).straight - separation(camera, b).straight);
+  return nearest && nearest[1] - walls[0][0][1] > LOWEST_CEILING ? nearest : null;
+}
+
+/** Where a line of sight meets a level ceiling at a known height. */
+export const meetCeiling = (camera, forward, height) => meetPlane(camera, forward, [0, height, 0], [0, 1, 0]);
 
 /** Whether two walls run in nearly the same direction, so that they do not meet in a clear corner. */
 export const parallel = (a, b) => Math.abs(cross(alongWall(a), alongWall(b))) < PARALLEL;

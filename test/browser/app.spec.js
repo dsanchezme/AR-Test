@@ -311,6 +311,37 @@ test.describe('measuring with the camera', () => {
     await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
   });
 
+  test('marks walls by the ceiling when furniture hides the floor edge', async ({ page }) => {
+    await open(page, '#open-room');
+    const ceiling = page.locator('#room-edge').getByText('Ceiling');
+    const floor = page.locator('#room-edge').getByText('Floor');
+    await ceiling.click();
+    await lookAt(page, [0, 2.5, -1.5]);
+    await expect(hint(page)).toContainText('First mark one wall by its floor edge');
+    await floor.click();
+    await mark(page, [-1, 0, -1.5], 'Wall 1: aim at another');
+    await mark(page, [1.2, 0, -1.5], 'Wall 2: aim at the line');
+    await ceiling.click();
+    await lookAt(page, [0, 1, -1.5]);
+    await expect(hint(page)).toContainText('Aim up');
+    await mark(page, [0, 2.5, -1.5], 'Wall 2: aim at the line where it meets the ceiling');
+    await mark(page, [2, 2.5, -1], 'another spot on the ceiling line');
+    // One wall can use both edges.
+    await floor.click();
+    await mark(page, [2, 0, 1], 'Wall 3');
+    await ceiling.click();
+    await mark(page, [1, 2.5, 1.5], 'another spot');
+    await mark(page, [-1, 2.5, 1.5], 'Wall 4');
+    await mark(page, [-2, 2.5, 1], 'another spot');
+    await mark(page, [-2, 2.5, -0.5], 'Wall 5');
+    await page.click('#aim-finish');
+    await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
+    await expect(page.locator('#plan-picture text')).toHaveText(['4.00 m', '3.00 m', '4.00 m', '3.00 m']);
+    await page.click('#plan-close');
+    await page.click('#open-wall');
+    await expect(page.locator('#room-edge')).toBeHidden();
+  });
+
   test('explains a failed start and an unsupported browser', async ({ page, context }) => {
     await page.addInitScript(fakeWebXR);
     await page.addInitScript(() => (window.xrFails = true));

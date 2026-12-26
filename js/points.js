@@ -19,10 +19,10 @@ const TOO_FAR = 4; // metres; small aiming mistakes become large ones beyond thi
  * Every point is attached to an anchor, which ARCore keeps on the same spot of the real world.
  *
  * `kind` says what makes this tool different from the others:
- * - `place(look, points)` gives the spot the camera is aimed at as `{ point, kind }`, or null. `look` has the
+ * - `place(look, points)` gives the spot the camera is aimed at as `{ point, kind, role }`, or null. `role` is optional. `look` has the
  *   `camera` position, its `forward` direction, and the nearest recognised `surface`, `floor` and `detail`.
  * - `hint(points)` is the text key of the instruction, and `missing(points)` the one for when there is no spot.
- * - `reject(point, points)` gives the text key of what is wrong with a new point, or null. Optional.
+ * - `reject(point, points, target)` gives the text key of what is wrong with a new point, or null. Optional.
  * - `added(point, points)` completes a new point. Optional.
  * - `show(points, target)` updates the tool's own part of the panel. `values(points)` fills in the texts. Optional.
  * - `finish(points)` runs when `#aim-finish` is tapped, and gives the text key of a problem, or null. Optional.
@@ -96,12 +96,12 @@ export function createPointTool(xr, kind) {
   };
 
   const addPoint = (position, frame, space) => {
-    const problem = kind.reject?.(position, points);
+    const problem = kind.reject?.(position, points, target);
     if (problem) {
       warn(problem);
       return;
     }
-    const point = { position, anchor: null, kind: target.kind, range: target.range };
+    const point = { position, anchor: null, kind: target.kind, role: target.role, range: target.range };
     kind.added?.(point, points);
     change([...points, point]);
     navigator.vibrate?.(60);
@@ -143,7 +143,7 @@ export function createPointTool(xr, kind) {
 
   const refresh = () => {
     say('close-ar', 'guideClose');
-    $('aim-value').hidden = $('aim-facts').hidden = $('aim-finish').hidden = true;
+    $('aim-value').hidden = $('aim-facts').hidden = $('aim-finish').hidden = $('room-edge').hidden = true;
     kind.show(points, target);
     // Texts can hold the number of the next wall.
     say('aim-hint', hint(), kind.values?.(points));

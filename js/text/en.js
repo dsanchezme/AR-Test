@@ -125,7 +125,7 @@ export default {
   wallTooNear: 'The two points are too close together. Keep them at least 30 cm apart.',
 
   roomOpenTool: 'Make the plan of a room',
-  roomIntro: 'Mark two spots at the base of each wall. The corners are worked out for you, even behind furniture.',
+  roomIntro: 'Mark two spots on each wall, along the floor or the ceiling. The corners are worked out for you.',
   roomWall: 'Wall {number}',
   roomFirst: 'Wall {number}: aim at the line where it meets the floor and tap +.',
   roomSecond: 'Wall {number}: aim at another spot on that line, as far away as you can, and tap +.',
@@ -134,6 +134,14 @@ export default {
   roomFinish: 'See the plan',
   roomOpen: 'A wall is missing: the last one is parallel to the first, so they do not meet.',
   roomCrossed: 'The walls cross each other. Mark them in order, going around the room.',
+  roomEdge: 'Which edge of the wall can you see?',
+  roomEdgeFloor: 'Floor',
+  roomEdgeCeiling: 'Ceiling',
+  roomNeedsWall: 'First mark one wall by its floor edge. After that you can use the ceiling.',
+  roomHeight: 'Only once: aim at where a wall you already marked meets the ceiling and tap +.',
+  roomCeilingFirst: 'Wall {number}: aim at the line where it meets the ceiling and tap +.',
+  roomCeilingSecond: 'Wall {number}: aim at another spot on the ceiling line, as far away as you can, and tap +.',
+  roomLookUp: 'Aim up, at the edge between the wall and the ceiling.',
 
   planOpen: 'See the last plan',
   planTitle: 'Room plan',
