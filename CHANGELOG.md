@@ -2,6 +2,10 @@
 
 Dates are in Colombia time.
 
+## 2026-12-26
+
+- Room plan: walls can be marked by the ceiling edge when the floor edge is hidden
+
 ## 2026-12-25
 
 - Added measuring on a wall, including plain ones, from two points on its base

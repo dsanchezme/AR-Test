@@ -63,11 +63,12 @@ It works for flat, vertical walls. Something that sticks out from the wall measu
 ## Make the plan of a room
 
 1. Tap **Make the plan of a room**.
-2. Choose a wall. Aim at two spots on the line where it meets the floor and tap **+** at each.
+2. Choose a wall whose floor edge you can see. Aim at two spots on the line where it meets the floor and tap **+** at each. A visible stretch of 30 cm is enough.
 3. Go on to the next wall, always in order around the room, until you have marked them all. You never need to mark a corner: the app extends each wall until it meets the next.
-4. Tap **See the plan**. It shows the length of each wall, the area and the perimeter, and you can save it as a picture.
+4. If furniture hides the floor edge of a wall, choose **Ceiling** and mark the line where that wall meets the ceiling. The first time, the app asks you to aim once at the top of a wall you already marked, to learn the ceiling's height.
+5. Tap **See the plan**. It shows the length of each wall, the area and the perimeter, and you can save it as a picture.
 
-Keep each point within about 4 m, and stay in the same AR view until you finish. The plan covers straight walls that meet at an angle. Doors, windows and furniture are not drawn. The measurements are approximate, so check them with a tape before buying or cutting anything.
+Keep each point within about 4 m, and stay in the same AR view until you finish. The plan covers straight walls that meet at an angle. The ceiling can only be used where it is flat and level. Doors, windows and furniture are not drawn. The measurements are approximate, so check them with a tape before buying or cutting anything.
 
 ## Measure by touching
 

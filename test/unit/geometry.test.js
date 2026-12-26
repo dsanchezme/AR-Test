@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   corner,
+  meetCeiling,
   meetFloor,
   meetWall,
+  meetWallTop,
   parallel,
   roomCorners,
   signedArea,
@@ -35,6 +37,16 @@ test('the floor keeps its height when something else is recognised there', () =>
   assert.deepEqual(meetFloor([0, 1, 0], down, [0, 0.02, -0.98], known), [0, 0.02, -0.98]);
   close(meetFloor([0, 1, 0], down, [0, 0.7, -0.3], known), [0, 0, -1]);
   assert.equal(meetFloor([0, 1, 0], [0, 0.1, -1], null, known), null);
+});
+
+test('a marked wall gives the height of the ceiling, and that gives spots on the ceiling', () => {
+  const walls = [wall(-1, -2, 1, -2), wall(3, -1, 3, 1)];
+  const up = [0, Math.SQRT1_2, -Math.SQRT1_2];
+  close(meetWallTop([0, 1, 0], up, walls), [0, 3, -2]);
+  assert.equal(meetWallTop([0, 1, 0], [0, 0, -1], walls), null); // too low to be a ceiling
+  assert.equal(meetWallTop([0, 1, 0], [0, Math.SQRT1_2, Math.SQRT1_2], walls), null); // no wall there
+  close(meetCeiling([0, 1, 0], up, 2.5), [0, 2.5, -1.5]);
+  assert.equal(meetCeiling([0, 1, 0], [0, -1, 0], 2.5), null);
 });
 
 test('walls meet in a corner that neither was marked at, in any marking direction', () => {
