@@ -123,20 +123,20 @@ async function startCameraAR() {
 
 /* AR with WebXR: also tracks how far the phone has moved, in metres. Chrome on Android. */
 
-async function startTrackedAR(createTool, { features = [], failed, note = 'aim-note', finished } = {}) {
+async function startTrackedAR(createTool, { features = [], extras = [], failed, note = 'aim-note', finished } = {}) {
   $('ar').hidden = false; // the overlay root has to be visible when the session starts
   $('ar').classList.add('xr');
   let xr;
   try {
     xr = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['dom-overlay', ...features],
-      optionalFeatures: ['anchors'],
+      optionalFeatures: ['anchors', ...extras],
       domOverlay: { root: $('ar') },
     });
     const gl = document.createElement('canvas').getContext('webgl', { xrCompatible: true, alpha: true });
     await xr.updateRenderState({ baseLayer: new XRWebGLLayer(xr, gl) });
     const space = await xr.requestReferenceSpace('local');
-    runTrackedAR(xr, gl, space, createTool(xr), finished);
+    runTrackedAR(xr, gl, space, createTool(xr, gl), finished);
   } catch (error) {
     console.warn('WebXR did not start', error);
     await xr?.end().catch(() => {});
@@ -221,7 +221,7 @@ function runTrackedAR(xr, gl, space, tool, finished) {
       },
     };
 
-    tool.update(pose.emulatedPosition ? null : m, frame, space);
+    tool.update(pose.emulatedPosition ? null : m, frame, space, view);
     if (!tool.compass) {
       tool.draw(ctx, screenView);
       return;
@@ -337,8 +337,8 @@ let opening = false;
 
 /**
  * Opens the best AR view this browser supports. Call it from a tap.
- * `createTool` makes what tracked AR runs, from the WebXR session. `options.features` lists the WebXR
- * features it needs. With `options.failed`, a text key, that text is shown in the element `options.note` if
+ * `createTool` makes what tracked AR runs, from the WebXR session and its WebGL context. `options.features` lists
+ * the WebXR features it needs, and `options.extras` those it can do without. With `options.failed`, a text key, that text is shown in the element `options.note` if
  * tracked AR does not start. Without it, the camera view opens instead. `options.finished` receives the
  * tool's results when AR closes, also with the phone's back button. Resolves to whether AR is open.
  */

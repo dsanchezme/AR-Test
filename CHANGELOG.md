@@ -4,6 +4,7 @@ Dates are in Colombia time.
 
 ## 2026-12-26
 
+- Walls: the app finds the edge at the dot in the camera picture, shows it as a blue line and marks the whole wall with one tap
 - Redesigned the whole app around three screens: Measure, Compass and Settings
 - Every camera tool has the same layout, and explains itself the first time and under Help
 - Finished lengths and room plans are kept in a list of recent ones, where each can be deleted

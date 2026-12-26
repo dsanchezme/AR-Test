@@ -46,11 +46,15 @@ export default {
   wallIntro: 'Altos y anchos, aunque la pared sea lisa.',
   wallFirst: 'Apunta a la línea donde la pared toca el piso y pulsa +.',
   wallSecond: 'Apunta a otro punto de esa misma línea, bien separado, y pulsa +.',
+  wallEdge:
+    'Borde detectado. Si la línea azul sigue el borde entre la pared y el piso, pulsa + y marcas toda la pared.',
   wallReady: 'Pared lista. Apunta a un extremo de lo que quieres medir y pulsa +.',
   wallNoFloor: 'Aún no reconoce el piso. Apunta al piso y muévete despacio, con buena luz.',
   wallAway: 'Apunta a la pared que marcaste.',
   wallTooNear: 'Los dos puntos están muy juntos. Sepáralos al menos 30 cm.',
   wallHelpBase: 'Marca dos puntos en la línea donde la pared toca el piso. Aparece una cuadrícula sobre la pared.',
+  wallHelpEdge:
+    'Si aparece una línea azul sobre ese borde de la pared, basta un toque. Si sigue otra cosa, mueve el punto.',
   wallHelpMeasure: 'Marca los dos extremos de lo que quieres medir sobre esa pared.',
   wallStepMark: 'Paso 1 de 2: marcar la pared',
   wallStepMeasure: 'Paso 2 de 2: medir',
@@ -60,6 +64,10 @@ export default {
   roomWall: 'Pared {number}',
   roomFirst: 'Pared {number}: apunta a la línea donde toca el piso y pulsa +.',
   roomSecond: 'Pared {number}: apunta a otro punto de esa línea, lo más lejos que puedas, y pulsa +.',
+  roomWallEdge:
+    'Pared {number}: borde detectado. Si la línea azul sigue el borde de la pared, pulsa + y la marcas toda.',
+  roomObjectEdge:
+    'Pared {number}: borde detectado. Si la línea azul sigue un borde horizontal pegado a la pared, pulsa + y la marcas toda.',
   roomParallel: 'Esta pared es paralela a la anterior. Pulsa Deshacer y marca primero la que está entre las dos.',
   roomReady: '{count} paredes listas. ¿Son todas? Pulsa «Ver el plano».',
   roomFinish: 'Ver el plano',

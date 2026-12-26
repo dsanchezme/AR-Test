@@ -1,6 +1,8 @@
 // Drawing over the camera picture for the measuring tools.
 const YELLOW = '#ffd23f';
 const INK = '#14211f';
+const BLUE = '#5cc8ff';
+const EDGE_REACH = 1.5; // metres that a detected edge is drawn to each side of the dot
 const LABEL_RISE = 32; // pixels above the line, so that the label of a short line does not hide its ends
 const GRID = 0.5; // metres between the lines on a wall
 const GRID_HEIGHT = 2.5; // metres
@@ -33,6 +35,25 @@ export function drawLine(ctx, view, a, b, label) {
   ctx.fillStyle = INK;
   ctx.fillText(label, x, y + 1);
   ctx.textBaseline = 'alphabetic';
+}
+
+/** A detected edge through a spot, drawn long so that a wrong direction is easy to see. */
+export function drawEdge(ctx, view, spot, along) {
+  const [from, to] = [-EDGE_REACH, EDGE_REACH].map((distance) => spot.map((v, i) => v + along[i] * distance));
+  const line = view.line(from, to);
+  if (!line) return;
+  ctx.lineCap = 'round';
+  for (const [colour, width] of [
+    [INK, 8],
+    [BLUE, 5],
+  ]) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(line.from.x, line.from.y);
+    ctx.lineTo(line.to.x, line.to.y);
+    ctx.stroke();
+  }
 }
 
 export function drawPoint(ctx, at) {
