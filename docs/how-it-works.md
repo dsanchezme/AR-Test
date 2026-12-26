@@ -82,6 +82,8 @@ The first point needs a recognised floor. After that, the app knows the floor's 
 
 When something hides the floor edge, the ceiling edge does the same job, because a vertical wall is in the same place at both. The app learns the ceiling's height once: the camera is aimed at the top of a wall that is already marked, and that wall's position gives the height. After that, a spot on the ceiling edge is where the line of sight reaches that height. Nothing has to be recognised there, so plain ceilings work. A wrong ceiling height moves every wall marked by the ceiling, and sloping ceilings do not work.
 
+When both edges are hidden, two spots on things that touch the wall will do, at any height. Here there is no known height to calculate with, so the phone has to recognise the spot itself. A level surface at the floor's height is ignored, because ARCore extends the floor past the walls. These spots are less exact: if one is 3 cm off and they are only 30 cm apart, the wall turns by almost 6°.
+
 For a room, each wall's line is extended until it meets the next one. That gives the corners, also behind furniture. All points are read together when the plan is made, so every correction that ARCore made on the way is included. The app refuses points under 30 cm apart, neighbouring walls that differ by less than 15°, and walls that cross each other.
 
 Errors to expect: if the AR scale is 5% off, every length is 5% off and the area about 10%. Corners are not forced to 90°, so a crooked plan is a sign that a wall was marked badly. None of this has been measured on a real phone yet.

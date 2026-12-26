@@ -4,6 +4,7 @@ import {
   corner,
   meetCeiling,
   meetFloor,
+  meetObject,
   meetWall,
   meetWallTop,
   parallel,
@@ -43,10 +44,23 @@ test('a marked wall gives the height of the ceiling, and that gives spots on the
   const walls = [wall(-1, -2, 1, -2), wall(3, -1, 3, 1)];
   const up = [0, Math.SQRT1_2, -Math.SQRT1_2];
   close(meetWallTop([0, 1, 0], up, walls), [0, 3, -2]);
-  assert.equal(meetWallTop([0, 1, 0], [0, 0, -1], walls), null); // too low to be a ceiling
+  assert.equal(meetWallTop([0, 1, 0], [0, 0, -1], walls), null); // not above the phone
   assert.equal(meetWallTop([0, 1, 0], [0, Math.SQRT1_2, Math.SQRT1_2], walls), null); // no wall there
   close(meetCeiling([0, 1, 0], up, 2.5), [0, 2.5, -1.5]);
   assert.equal(meetCeiling([0, 1, 0], [0, -1, 0], 2.5), null);
+});
+
+test('an object on a wall counts, but the floor seen behind the wall does not', () => {
+  const camera = [0, 1.4, 0];
+  const floor = [[0, 0, -1]];
+  const top = [0, 0.8, -2]; // of a cupboard
+  assert.deepEqual(meetObject(camera, top, true, null, floor), top);
+  assert.equal(meetObject(camera, [0, 0.02, -6], true, null, floor), null);
+  assert.equal(meetObject(camera, top, true, null, []), null); // it could be the floor
+  const picture = [0, 1.5, -2];
+  assert.deepEqual(meetObject(camera, picture, false, null, []), picture);
+  assert.deepEqual(meetObject(camera, [0, 0.02, -6], true, [0, 1.2, -2], floor), [0, 1.2, -2]);
+  assert.equal(meetObject(camera, null, false, null, floor), null);
 });
 
 test('walls meet in a corner that neither was marked at, in any marking direction', () => {

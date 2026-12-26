@@ -1,6 +1,17 @@
-// Marks every wall of a room in order, with two points on the line where each wall meets the floor or the ceiling.
+// Marks every wall of a room in order, with two points on each: where it meets the floor or the ceiling, or on
+// something that touches it, such as a picture.
 // Neighbouring walls are extended until they meet, so a corner can be hidden behind furniture.
-import { corner, meetCeiling, meetFloor, meetWallTop, parallel, roomCorners, tooNear, wallsCross } from './geometry.js';
+import {
+  corner,
+  meetCeiling,
+  meetFloor,
+  meetObject,
+  meetWallTop,
+  parallel,
+  roomCorners,
+  tooNear,
+  wallsCross,
+} from './geometry.js';
 import { createPointTool } from './points.js';
 import { drawLine } from './draw.js';
 import { $ } from './dom.js';
@@ -9,8 +20,8 @@ import { t, say } from './i18n.js';
 const FEWEST_WALLS = 3;
 const CORNER_HEIGHT = 2.4; // metres, only for drawing until the ceiling is known
 
-// A point's role is 'floor' or 'ceiling' for the edge of a wall that it is on. One extra point, with the role
-// 'height', is where a wall that is already marked meets the ceiling. It gives the ceiling's height.
+// A point's role is 'floor' or 'ceiling' for the edge of a wall that it is on, or 'object' for something that
+// touches the wall. One extra point, with the role 'height', is where a wall that is already marked meets the ceiling. It gives the ceiling's height.
 const withRole = (points, role) => points.filter((point) => point.role === role).map((point) => point.position);
 const onWalls = (points) => points.filter((point) => point.role !== 'height');
 const ceilingOf = (points) => withRole(points, 'height')[0]?.[1] ?? null;
@@ -28,11 +39,13 @@ export const createRoom = (finished) => (xr) => {
   document.querySelector('input[name=edge][value=floor]').checked = true;
 
   return createPointTool(xr, {
-    place({ camera, forward, floor }, points) {
+    place({ camera, forward, floor, surface, surfaceLevel, detail }, points) {
       let point;
       let role = edge();
       if (role === 'floor') {
         point = meetFloor(camera, forward, floor, withRole(points, 'floor'));
+      } else if (role === 'object') {
+        point = meetObject(camera, surface, surfaceLevel, detail, withRole(points, 'floor'));
       } else if (ceilingOf(points) !== null) {
         point = meetCeiling(camera, forward, ceilingOf(points));
       } else {
@@ -44,10 +57,12 @@ export const createRoom = (finished) => (xr) => {
     },
     missing(points) {
       if (edge() === 'floor') return 'wallNoFloor';
+      if (edge() === 'object') return 'roomNoObject';
       return wallsOf(points).length ? 'roomLookUp' : 'roomNeedsWall';
     },
     hint(points) {
       if (edge() === 'floor') return halfMarked(points) ? 'roomSecond' : 'roomFirst';
+      if (edge() === 'object') return halfMarked(points) ? 'roomObjectSecond' : 'roomObjectFirst';
       if (ceilingOf(points) === null) return 'roomHeight';
       return halfMarked(points) ? 'roomCeilingSecond' : 'roomCeilingFirst';
     },
@@ -76,7 +91,7 @@ export const createRoom = (finished) => (xr) => {
     },
     draw(ctx, view, points, target) {
       const walls = wallsOf(points);
-      const floor = withRole(points, 'floor')[0]?.[1];
+      const floor = Math.min(...points.map((point) => point.position[1])); // or the lowest point known
       const top = ceilingOf(points) ?? floor + CORNER_HEIGHT;
       walls.forEach(([a, b], i) => {
         drawLine(ctx, view, a, b, t('roomWall', { number: i + 1 }));

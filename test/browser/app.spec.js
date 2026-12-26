@@ -311,13 +311,13 @@ test.describe('measuring with the camera', () => {
     await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
   });
 
-  test('marks walls by the ceiling when furniture hides the floor edge', async ({ page }) => {
+  test('marks walls by the ceiling or by objects when the floor edge is hidden', async ({ page }) => {
     await open(page, '#open-room');
     const ceiling = page.locator('#room-edge').getByText('Ceiling');
     const floor = page.locator('#room-edge').getByText('Floor');
     await ceiling.click();
     await lookAt(page, [0, 2.5, -1.5]);
-    await expect(hint(page)).toContainText('First mark one wall by its floor edge');
+    await expect(hint(page)).toContainText('First mark one wall in another way');
     await floor.click();
     await mark(page, [-1, 0, -1.5], 'Wall 1: aim at another');
     await mark(page, [1.2, 0, -1.5], 'Wall 2: aim at the line');
@@ -332,8 +332,16 @@ test.describe('measuring with the camera', () => {
     await ceiling.click();
     await mark(page, [1, 2.5, 1.5], 'another spot');
     await mark(page, [-1, 2.5, 1.5], 'Wall 4');
-    await mark(page, [-2, 2.5, 1], 'another spot');
-    await mark(page, [-2, 2.5, -0.5], 'Wall 5');
+    // Nothing of the last wall is free but a picture and the back edge of a cupboard.
+    await page.locator('#room-edge').getByText('Picture').click();
+    await lookAt(page, [-2, 1.6, 1]);
+    await expect(hint(page)).toContainText('not recognised yet');
+    const onWall = async (spot, next) => {
+      await page.evaluate((p) => (window.xrDetail = p), spot);
+      await mark(page, spot, next);
+    };
+    await onWall([-2, 1.6, 1], 'another spot touching the same wall');
+    await onWall([-2, 0.8, -0.5], 'Wall 5');
     await page.click('#aim-finish');
     await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
     await expect(page.locator('#plan-picture text')).toHaveText(['4.00 m', '3.00 m', '4.00 m', '3.00 m']);

@@ -21,6 +21,7 @@ const TOO_FAR = 4; // metres; small aiming mistakes become large ones beyond thi
  * `kind` says what makes this tool different from the others:
  * - `place(look, points)` gives the spot the camera is aimed at as `{ point, kind, role }`, or null. `role` is optional. `look` has the
  *   `camera` position, its `forward` direction, and the nearest recognised `surface`, `floor` and `detail`.
+ *   `surfaceLevel` says whether that surface is level.
  * - `hint(points)` is the text key of the instruction, and `missing(points)` the one for when there is no spot.
  * - `reject(point, points, target)` gives the text key of what is wrong with a new point, or null. Optional.
  * - `added(point, points)` completes a new point. Optional.
@@ -73,6 +74,7 @@ export function createPointTool(xr, kind) {
       camera: [matrix[12], matrix[13], matrix[14]],
       forward: [-matrix[8], -matrix[9], -matrix[10]],
       surface: surfaces[0]?.point ?? null,
+      surfaceLevel: surfaces[0]?.level ?? false,
       floor: surfaces.findLast(({ level }) => level)?.point ?? null, // the farthest level one is the lowest
       detail: hits(features)[0]?.point ?? null,
     };

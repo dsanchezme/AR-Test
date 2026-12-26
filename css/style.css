@@ -597,7 +597,12 @@ dialog h2 {
   background: rgb(8 20 18 / 0.88);
   text-align: center;
   grid-auto-flow: row;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
+}
+#room-edge span {
+  height: 100%;
+  padding: 0.25rem;
+  line-height: 1.2;
 }
 #room-edge legend {
   float: left; /* puts it inside the box instead of on its edge */

@@ -4,7 +4,7 @@ Dates are in Colombia time.
 
 ## 2026-12-26
 
-- Room plan: walls can be marked by the ceiling edge when the floor edge is hidden
+- Room plan: walls can be marked by the ceiling edge, or by a picture or furniture on them, when the floor edge is hidden
 
 ## 2026-12-25
 

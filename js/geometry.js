@@ -1,9 +1,9 @@
 // Maths for walls, floors and rooms, with no browser calls. Points are [x, y, z] in WebXR axes, with y up.
-// A wall is a pair of points on it, on the line where it meets the floor or the ceiling. A corner is [x, z], seen from above.
-import { dot, separation } from './math.js';
+// A wall is a pair of points on it, usually on the line where it meets the floor or the ceiling. A corner is [x, z], seen from above.
+import { chooseHit, dot, separation } from './math.js';
 
 const LEVEL_TOLERANCE = 0.1; // metres between two readings of the same floor
-const LOWEST_CEILING = 1.5; // metres above the floor
+const ABOVE_PHONE = 0.3; // metres that a ceiling is at least above the phone
 const PARALLEL = Math.sin((15 * Math.PI) / 180); // walls that differ by less than 15° have no useful corner
 
 const subtract = (a, b) => a.map((v, i) => v - b[i]);
@@ -38,13 +38,23 @@ export function meetFloor(camera, forward, surface, known) {
 }
 
 /**
- * Where a line of sight meets the top of one of the marked walls, or null if that is not clearly above the floor.
+ * Where a line of sight ends on something that touches a wall, such as a picture or the back edge of a cupboard.
+ * `surface` and `detail` are what the phone recognised there. A level surface only counts if it is not the floor,
+ * which the phone also "sees" behind walls.
+ */
+export function meetObject(camera, surface, level, detail, floorPoints) {
+  const isFloor = !floorPoints.length || Math.abs(surface?.[1] - floorPoints[0][1]) < LEVEL_TOLERANCE;
+  return chooseHit(camera, level && isFloor ? null : surface, detail);
+}
+
+/**
+ * Where a line of sight meets the top of one of the marked walls, or null if that is not clearly above the phone.
  * Inside a room, the nearest wall is the one in view.
  */
 export function meetWallTop(camera, forward, walls) {
   const spots = walls.map((wall) => meetWall(camera, forward, wall)).filter(Boolean);
   const [nearest] = spots.sort((a, b) => separation(camera, a).straight - separation(camera, b).straight);
-  return nearest && nearest[1] - walls[0][0][1] > LOWEST_CEILING ? nearest : null;
+  return nearest && nearest[1] - camera[1] > ABOVE_PHONE ? nearest : null;
 }
 
 /** Where a line of sight meets a level ceiling at a known height. */
