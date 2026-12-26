@@ -16,7 +16,7 @@ A small web app that measures with the phone's camera, for free and without cali
 
 A room plan is only kept once you tap **See the plan**. If you tap **Exit** before that, the app asks first. The phone's own back button closes the camera without asking.
 
-The page does not upload your readings. It keeps your recent measurements and plans, the phone size you enter and your language in this browser only. Your position leaves the page only if you tap **Open in Google Maps**.
+The page does not upload your readings. When you mark a wall, the camera picture is examined on the phone to find edges, and is not kept. It keeps your recent measurements and plans, the phone size you enter and your language in this browser only. Your position leaves the page only if you tap **Open in Google Maps**.
 
 The app is in English and Spanish. It starts in your browser's language, and you can change it under **Settings**. This guide uses the English names.
 
@@ -53,7 +53,7 @@ A finished length never changes when you move the phone. If the phone loses its 
 Phones often fail to recognise plain walls, so this way uses the floor instead.
 
 1. Tap **On a wall**.
-2. Aim at the line where the wall meets the floor and tap **+**. Do the same at another spot on that line, at least 30 cm away. Farther apart is better.
+2. Aim at the line where the wall meets the floor and tap **+**. Do the same at another spot on that line, at least 30 cm away. Farther apart is better. If a **blue line** follows that edge, one tap is enough.
 3. A grid shows where the app thinks the wall is. If it does not lie on the wall, tap **Undo** and mark the points again.
 4. Aim at both ends of what you want to measure, such as the bottom and top of a window, and tap **+** at each.
 
@@ -66,7 +66,8 @@ It works for flat, vertical walls. Something that sticks out from the wall measu
 3. Go on to the next wall, always in order around the room, until you have marked them all. You never need to mark a corner: the app extends each wall until it meets the next.
 4. If furniture hides the floor edge of a wall, choose **Ceiling edge** and mark the line where that wall meets the ceiling. The first time, the app asks you to aim once at the top of a wall you already marked, to learn the ceiling's height.
 5. If the ceiling edge is hidden too, choose **Picture or furniture**. Aim at two spots right where something touches the wall, such as the edge of a picture and the back edge of a cupboard. They can be at different heights. Unless the phone recognises a surface there, it asks you to aim at each spot twice, the second time from a step to the side. This is the least exact way, so keep the two spots as far apart as you can.
-6. Tap **See the plan**. It shows the length of each wall, the area and the perimeter, and you can save it as a picture.
+6. Where the camera sees a straight edge inside the circle, the app draws a **blue line** on it. If the line follows the edge of the wall, one tap on **+** marks the whole wall. If it follows something else, such as the top of a skirting board or a tile joint, move the dot off it. **Undo** takes back a wrong wall in one step.
+7. Tap **See the plan**. It shows the length of each wall, the area and the perimeter, and you can save it as a picture.
 
 Keep each point within about 4 m, and stay in the same AR view until you finish. The plan covers straight walls that meet at an angle. The ceiling can only be used where it is flat and level. Doors, windows and furniture are not drawn. The measurements are approximate, so check them with a tape before buying or cutting anything.
 

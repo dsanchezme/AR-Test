@@ -1,10 +1,11 @@
 // Marks every wall of a room in order, with two points on each: where it meets the floor or the ceiling, or on
 // something that touches it, such as a picture.
+// Where the camera picture shows that line, one tap marks the whole wall.
 // Neighbouring walls are extended until they meet, so a corner can be hidden behind furniture.
 import {
   corner,
   meetCeiling,
-  meetFloor,
+  meetFloorEdge,
   meetObject,
   meetWallTop,
   parallel,
@@ -45,7 +46,7 @@ const complete = (points) => !halfMarked(points) && wallsOf(points).length >= FE
 const edge = () => document.querySelector('input[name=edge]:checked').value;
 
 /** `finished` receives the corners of the room, as described in geometry.js. */
-export const createRoom = (finished) => (xr) => {
+export const createRoom = (finished) => (xr, gl) => {
   document.querySelector('input[name=edge][value=floor]').checked = true;
   let sightProblem = 'roomStep'; // why the second sight of an object cannot be used yet
 
@@ -62,30 +63,39 @@ export const createRoom = (finished) => (xr) => {
     return { point: camera.map((v, i) => v + forward[i] * SIGHT), role: 'sight', forward, hidden: true };
   };
 
-  return createPointTool(xr, {
+  const placeSpot = (look, points) => {
+    const { camera, floor, edge: found } = look;
+    const forward = found?.forward ?? look.forward;
+    let point;
+    let role = edge();
+    if (role === 'floor') {
+      point = meetFloorEdge(camera, look.forward, floor, withRole(points, 'floor'), found);
+    } else if (role === 'object') {
+      return placeObject(look, points);
+    } else if (ceilingOf(points) !== null) {
+      point = meetCeiling(camera, forward, ceilingOf(points));
+    } else {
+      const walls = wallsOf(points);
+      role = 'height';
+      point = walls.length ? meetWallTop(camera, forward, walls) : null;
+    }
+    return point && { point, role, kind: 'aimSurface' };
+  };
+
+  return createPointTool(xr, gl, {
+    edges: () => true,
     place(look, points) {
-      const { camera, forward, floor } = look;
-      let point;
-      let role = edge();
-      if (role === 'floor') {
-        point = meetFloor(camera, forward, floor, withRole(points, 'floor'));
-      } else if (role === 'object') {
-        return placeObject(look, points);
-      } else if (ceilingOf(points) !== null) {
-        point = meetCeiling(camera, forward, ceilingOf(points));
-      } else {
-        const walls = wallsOf(points);
-        role = 'height';
-        point = walls.length ? meetWallTop(camera, forward, walls) : null;
-      }
-      return point && { point, role, kind: 'aimSurface' };
+      const spot = placeSpot(look, points);
+      if (!look.edge || !spot || spot.role === 'sight') return spot;
+      return { ...spot, along: look.edge.along, whole: spot.role !== 'height' && !halfMarked(points) };
     },
     missing(points) {
       if (edge() === 'floor') return 'wallNoFloor';
       if (edge() === 'object') return sightProblem;
       return wallsOf(points).length ? 'roomLookUp' : 'roomNeedsWall';
     },
-    hint(points) {
+    hint(points, target) {
+      if (target.whole) return edge() === 'object' ? 'roomObjectEdge' : 'roomWallEdge';
       if (edge() === 'floor') return halfMarked(points) ? 'roomSecond' : 'roomFirst';
       if (openSight(points)) return 'roomSightAgain';
       if (edge() === 'object') return halfMarked(points) ? 'roomObjectSecond' : 'roomObjectFirst';
@@ -95,12 +105,13 @@ export const createRoom = (finished) => (xr) => {
     values: (points) => ({ number: wallsOf(points).length + 1, count: wallsOf(points).length }),
     step: (points) => (complete(points) ? 'roomReady' : 'roomProgress'),
     losesWork: (points) => points.length > 0,
-    reject(point, points, { role }) {
-      if (role === 'height' || role === 'sight' || !halfMarked(points)) return null;
-      const start = onWalls(points).at(-1).position;
-      if (tooNear(start, point)) return 'wallTooNear';
+    reject(added, points, { role }) {
+      if (role === 'height' || role === 'sight') return null;
+      const wall = halfMarked(points) ? [onWalls(points).at(-1).position, ...added] : added;
+      if (wall.length < 2) return null;
+      if (tooNear(...wall)) return 'wallTooNear';
       const previous = wallsOf(points).at(-1);
-      return previous && parallel(previous, [start, point]) ? 'roomParallel' : null;
+      return previous && parallel(previous, wall) ? 'roomParallel' : null;
     },
     show(points) {
       $('room-edge').hidden = false;

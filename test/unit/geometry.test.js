@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   corner,
+  levelEdge,
   meetCeiling,
   meetFloor,
+  meetFloorEdge,
   meetObject,
   meetWall,
   meetWallTop,
@@ -118,4 +120,27 @@ test('straighten levels the longest wall and wallsCross finds a wrong order', ()
     [0, 2],
   ];
   assert.equal(wallsCross(crossed), true);
+});
+
+test('works out the direction of a level edge and the spot on it from one picture', () => {
+  const camera = [0, 1.4, 0];
+  const toward = (point) => {
+    const [x, y, z] = point.map((v, i) => v - camera[i]);
+    return [x, y, z].map((v) => v / Math.hypot(x, y, z));
+  };
+  // The base of a wall that runs from (-1, -2) to (1, -3), and a sight that passes 3 cm in front of it.
+  const ends = [toward([-1, 0, -2]), toward([1, 0, -3])];
+  const edge = levelEdge(ends, toward([0, 0, -2.47]));
+  const long = Math.hypot(2, 1);
+  close([Math.abs(edge.along[0]), edge.along[1], Math.abs(edge.along[2])], [2 / long, 0, 1 / long]);
+  assert.ok(edge.along[0] * edge.along[2] < 0);
+
+  const surface = [0, 0, -2.47];
+  const spot = meetFloorEdge(camera, toward(surface), surface, [], edge);
+  assert.ok(Math.abs(spot[2] - (-2.5 - spot[0] / 2)) < 1e-9 && Math.abs(spot[1]) < 1e-9, `${spot} is not on the edge`);
+  close(meetFloorEdge(camera, toward(surface), surface, [], null), surface);
+
+  assert.equal(levelEdge(ends, toward([0, 0, -2])), null); // the dot is not on it
+  const eyeLevel = [toward([-1, 1.45, -2]), toward([1, 1.45, -3])];
+  assert.equal(levelEdge(eyeLevel, toward([0, 1.45, -2.5])), null);
 });

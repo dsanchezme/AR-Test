@@ -5,6 +5,7 @@ import { state, startSensors, canStartAlone, watchPosition, pausePosition } from
 import { drawDial, requestRender } from './readings.js';
 import { setUpPhoneForm } from './phone.js';
 import { AIM_FEATURES } from './points.js';
+import { CAMERA_FEATURE } from './camera.js';
 import { createAim, createWall } from './aim.js';
 import { createRoom } from './room.js';
 import { createMeasure } from './measure.js';
@@ -77,16 +78,18 @@ const TOOLS = {
   },
   wall: {
     title: 'wallOpen',
-    steps: ['aimHelpMove', 'wallHelpBase', 'wallHelpMeasure'],
+    steps: ['aimHelpMove', 'wallHelpBase', 'wallHelpEdge', 'wallHelpMeasure'],
     create: createWall,
     features: AIM_FEATURES,
+    extras: [CAMERA_FEATURE],
     failed: 'aimNotStarted',
   },
   room: {
     title: 'roomOpenTool',
-    steps: ['aimHelpMove', 'roomHelpWall', 'roomHelpOrder', 'roomHelpFinish'],
+    steps: ['aimHelpMove', 'roomHelpWall', 'wallHelpEdge', 'roomHelpOrder', 'roomHelpFinish'],
     create: createRoom(finishRoom),
     features: AIM_FEATURES,
+    extras: [CAMERA_FEATURE],
     failed: 'aimNotStarted',
   },
   touch: {

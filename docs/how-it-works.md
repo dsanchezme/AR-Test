@@ -17,6 +17,8 @@ The page is plain HTML, CSS and JavaScript modules. The browser loads the files 
 | `js/room.js`     | Marking the walls of a room                                         |
 | `js/plan.js`     | The plan of a room: drawing it and saving it as a picture           |
 | `js/geometry.js` | Maths for walls, floors and rooms, with no browser calls            |
+| `js/edges.js`    | Finding a straight edge in a small grey picture, no browser calls   |
+| `js/camera.js`   | Reading the AR camera picture for `edges.js`                        |
 | `js/draw.js`     | Lines, points, wall grid and aiming circle over the camera          |
 | `js/measure.js`  | Measuring by touching with a side of the phone                      |
 | `js/phone.js`    | The phone size form, saved in `localStorage`                        |
@@ -97,6 +99,17 @@ The first point needs a recognised floor. After that, the app knows the floor's 
 When something hides the floor edge, the ceiling edge does the same job, because a vertical wall is in the same place at both. The app learns the ceiling's height once: the camera is aimed at the top of a wall that is already marked, and that wall's position gives the height. After that, a spot on the ceiling edge is where the line of sight reaches that height. Nothing has to be recognised there, so plain ceilings work. A wrong ceiling height moves every wall marked by the ceiling, and sloping ceilings do not work.
 
 When both edges are hidden, two spots on things that touch the wall will do, at any height. Here there is no known height to calculate with, so the phone uses a surface if it recognises one there. A level surface at the floor's height is ignored, because ARCore extends the floor past the walls. Without a surface, `triangulate` in `js/geometry.js` finds the spot from two lines of sight, at least 40 cm apart. These spots are less exact. From 2.5 m away with a step of 50 cm, an aiming error of 0.3° puts a spot about 7 cm off. If a spot is 3 cm off and they are only 30 cm apart, the wall turns by almost 6°.
+
+### Finding edges in the camera picture
+
+Marking a wall by hand needs two well-aimed points. Where the camera sees the edge of the wall, one is enough:
+
+1. `js/camera.js` copies the middle of the picture, 45% of the screen's width, into 96 × 96 grey pixels, at most ten times a second. This uses WebXR's `camera-access`, which Chrome on Android has. It is an optional feature: without it, or if the person does not allow the camera, two taps still work.
+2. `js/edges.js` finds the pixels where the brightness changes. Each one votes for the line it would lie on (a Hough transform), and the winner is fitted exactly through its pixels. It has to pass within 10% of the picture's width from the dot and to be visible along 60% of the picture. Edges that could be upright, such as the corner of a room, are left out.
+3. `levelEdge` in `js/geometry.js` turns it into a direction in the room. A picture has no depth, but the edges between walls, floors and ceilings are level, and only one level direction fits the line in the picture. The spot at the dot comes from the known height of the floor or ceiling, as before.
+4. One tap stores two points on that line, 1 m apart. If a wall already has one point, the edge only corrects where the second one goes.
+
+This cannot tell which edge it is. The top of a skirting board, a tile joint or a shadow also gives a straight line, so the edge is drawn 1.5 m to each side and the person decides. For a picture or furniture, the edge has to be level, and the app cannot check that. Close to eye level, less than about 15° above or below it, an edge does not show its direction and is ignored. One tap sees a shorter piece of wall than two spots far apart, so for a long wall two points can still be more exact. Tests use drawn pictures and parts of real screenshots, not a phone.
 
 For a room, each wall's line is extended until it meets the next one. That gives the corners, also behind furniture. All points are read together when the plan is made, so every correction that ARCore made on the way is included. The app refuses points under 30 cm apart, neighbouring walls that differ by less than 15°, and walls that cross each other.
 

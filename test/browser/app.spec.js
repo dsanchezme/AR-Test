@@ -73,7 +73,9 @@ const fakeWebXR = () => {
           const moved = axes.map((axis) => -axis.reduce((sum, v, i) => sum + v * from[i], 0));
           inverse.matrix = [0, 1, 2].flatMap((i) => [...axes.map((axis) => axis[i]), 0]).concat(moved, 1);
         }
-        const views = [{ projectionMatrix, transform: { matrix, inverse } }];
+        const camera = window.xrPicture && { width: 120, height: 240 };
+        const views = [{ projectionMatrix, transform: { matrix, inverse }, camera }];
+        window.xrView = views[0];
         window.xrFrames = (window.xrFrames ?? 0) + 1;
         callback(0, { ...frame, getViewerPose: () => ({ emulatedPosition: !!window.xrLost, views }) });
       }, 16);
@@ -88,6 +90,43 @@ const fakeWebXR = () => {
     return new Session();
   };
   Object.defineProperty(navigator, 'xr', { value: { isSessionSupported: async () => true, requestSession } });
+};
+
+// Stands in for the camera picture: an empty room of 4 by 3 m and 2.5 m high, with a frame on the left wall.
+const fakeCameraPicture = () => {
+  window.xrPicture = true;
+  const shade = ([x, y, z], axis) => {
+    if (axis === 1) return y > 1 ? 225 : 95; // ceiling and floor
+    if (axis === 2) return 180;
+    if (x < 0 && y > 1.7 && y < 2.1 && z > -0.6 && z < 1) return 60;
+    return 160;
+  };
+  window.XRWebGLBinding = class {
+    constructor(xr, gl) {
+      this.gl = gl;
+      this.texture = gl.createTexture();
+    }
+    getCameraImage({ width, height }) {
+      const m = window.xrView.transform.matrix;
+      const p = window.xrView.projectionMatrix;
+      const low = [-2, 0, -1.5];
+      const high = [2, 2.5, 1.5];
+      const pixels = new Uint8Array(width * height * 4);
+      for (let i = 0; i < width * height; i++) {
+        const eye = [((2 * (i % width) + 1) / width - 1) / p[0], ((2 * Math.floor(i / width) + 1) / height - 1) / p[5]];
+        const ray = [0, 1, 2].map((k) => m[k] * eye[0] + m[4 + k] * eye[1] - m[8 + k]);
+        const reach = ray.map((v, k) => ((v > 0 ? high[k] : low[k]) - m[12 + k]) / v);
+        const nearest = Math.min(...reach);
+        const spot = ray.map((v, k) => m[12 + k] + v * nearest);
+        const noise = ((i * 7919) % 13) - 6;
+        pixels.fill(shade(spot, reach.indexOf(nearest)) + noise, i * 4, i * 4 + 4);
+      }
+      const { gl } = this;
+      gl.bindTexture(gl.TEXTURE_2D, this.texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return this.texture;
+    }
+  };
 };
 
 let pageErrors;
@@ -322,6 +361,50 @@ test.describe('measuring with the camera', () => {
     await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
   });
 
+  test('marks a whole wall with one tap where the camera shows its edge', async ({ page }) => {
+    await page.addInitScript(fakeCameraPicture);
+    await open(page, '#open-room');
+    const choose = (name) => page.locator('#room-edge').getByText(name).click();
+    // Away from an edge everything works as before.
+    await lookAt(page, [0, 0, -0.9]);
+    await expect(hint(page)).toContainText('Wall 1: aim at the line');
+    // The aim is a little off the edge each time.
+    await lookAt(page, [0.3, 0, -1.47]);
+    await expect(hint(page)).toContainText('Wall 1: edge found');
+    await mark(page, [0.3, 0, -1.47], 'Wall 2');
+    await choose('Ceiling');
+    await mark(page, [0, 2.5, -1.5], 'Wall 2');
+    await mark(page, [1.98, 2.5, 0.2], 'Wall 3');
+    // One undo takes back the whole wall.
+    await page.click('#aim-undo');
+    await expect(hint(page)).toContainText('Wall 2: edge found');
+    await mark(page, [1.98, 2.5, 0.2], 'Wall 3');
+    await choose('Floor');
+    await mark(page, [-0.3, 0, 1.52], 'Wall 4');
+    // The top edge of the frame on the last wall, seen from two places.
+    await choose('Picture');
+    await mark(page, [-2, 2.1, 0.2], 'take a step to the side');
+    await lookAt(page, [-2, 2.1, 0.2], false, [0.2, 1.4, 0.7]);
+    await expect(hint(page)).toContainText('Wall 4: edge found');
+    await page.waitForTimeout(450);
+    await page.click('#aim-add');
+    await expect(hint(page)).toContainText('Wall 5');
+    await page.click('#aim-finish');
+    const area = Number.parseFloat(await page.locator('#plan-area').textContent());
+    expect(Math.abs(area - 12)).toBeLessThan(0.3);
+  });
+
+  test('marks a wall to measure on with one tap', async ({ page }) => {
+    await page.addInitScript(fakeCameraPicture);
+    await open(page, '#open-wall');
+    await lookAt(page, [0, 0, -1.48]);
+    await expect(hint(page)).toContainText('Edge found');
+    await mark(page, [0, 0, -1.48], 'Wall set');
+    await mark(page, [0, 0.2, -1.5], 'on the other end');
+    await mark(page, [0, 2.2, -1.5], 'Done');
+    await expect(value(page)).toHaveText(/^(1\.9[6-9]|2\.0[0-4]) m$/);
+  });
+
   test('marks walls by the ceiling or by objects when the floor edge is hidden', async ({ page }) => {
     await page.addInitScript(() => (window.xrOnlySurfaces = true));
     await open(page, '#open-room');
@@ -513,7 +596,7 @@ test('explains a tool the first time and again when asked', async ({ page }) => 
   await page.click('#open-wall');
   const sheet = page.locator('#sheet');
   await expect(sheet).toContainText('On a wall');
-  await expect(page.locator('#sheet-steps li')).toHaveCount(3);
+  await expect(page.locator('#sheet-steps li')).toHaveCount(4);
   await expect(page.locator('#sheet-stay')).toBeFocused();
   await page.click('#sheet-stay');
   await page.click('#close-ar');

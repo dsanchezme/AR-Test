@@ -1,13 +1,15 @@
 // Maths for walls, floors and rooms, with no browser calls. Points are [x, y, z] in WebXR axes, with y up.
 // A wall is a pair of points on it, usually on the line where it meets the floor or the ceiling. A corner is [x, z], seen from above.
-import { chooseHit, dot, separation } from './math.js';
+import { chooseHit, cross, dot, separation } from './math.js';
 
 const LEVEL_TOLERANCE = 0.1; // metres between two readings of the same floor
 const ABOVE_PHONE = 0.3; // metres that a ceiling is at least above the phone
+const NEAR_DOT = 0.06; // how far from the line of sight an edge may be, as a sine: about 3.5°
+const EYE_LEVEL = 0.25; // an edge that is less than 15° above or below the eye does not show its direction
 const PARALLEL = Math.sin((15 * Math.PI) / 180); // walls that differ by less than 15° have no useful corner
 
 const subtract = (a, b) => a.map((v, i) => v - b[i]);
-const cross = ([ax, az], [bx, bz]) => ax * bz - az * bx;
+const flatCross = ([ax, az], [bx, bz]) => ax * bz - az * bx;
 const alongWall = ([a, b]) => {
   const [x, , z] = subtract(b, a);
   const length = Math.hypot(x, z);
@@ -78,14 +80,37 @@ export function meetWallTop(camera, forward, walls) {
 /** Where a line of sight meets a level ceiling at a known height. */
 export const meetCeiling = (camera, forward, height) => meetPlane(camera, forward, [0, height, 0], [0, 1, 0]);
 
+/**
+ * What an edge in the camera picture says about the room, if it is level. `ends` holds the directions from the camera
+ * to two spots on it. `forward` is the direction to the spot nearest to the line of sight, and `along` the direction
+ * of the edge itself. The picture shows only the flat surface that holds the camera and the edge, and only one level
+ * direction lies on it. Returns null if the edge is not at the dot, or too close to eye level to tell.
+ */
+export function levelEdge(ends, sight) {
+  const across = cross(...ends);
+  const normal = across.map((v) => v / Math.sqrt(dot(across, across)));
+  const off = dot(sight, normal);
+  const slope = Math.hypot(normal[0], normal[2]);
+  if (Math.abs(off) > NEAR_DOT || slope < EYE_LEVEL) return null;
+  const nearest = sight.map((v, i) => v - normal[i] * off);
+  const length = Math.sqrt(dot(nearest, nearest));
+  return { forward: nearest.map((v) => v / length), along: [-normal[2] / slope, 0, normal[0] / slope] };
+}
+
+/** Like `meetFloor`, but exactly on the edge from `levelEdge`, if there is one. */
+export function meetFloorEdge(camera, forward, surface, known, edge) {
+  const spot = meetFloor(camera, forward, surface, known);
+  return spot && edge ? meetPlane(camera, edge.forward, spot, [0, 1, 0]) : spot;
+}
+
 /** Whether two walls run in nearly the same direction, so that they do not meet in a clear corner. */
-export const parallel = (a, b) => Math.abs(cross(alongWall(a), alongWall(b))) < PARALLEL;
+export const parallel = (a, b) => Math.abs(flatCross(alongWall(a), alongWall(b))) < PARALLEL;
 
 /** The corner where two walls meet, also when neither point is near it. */
 export function corner(a, b) {
   const [u, v] = [alongWall(a), alongWall(b)];
   const [x, , z] = subtract(b[0], a[0]);
-  const along = cross([x, z], v) / cross(u, v);
+  const along = flatCross([x, z], v) / flatCross(u, v);
   return [a[0][0] + u[0] * along, a[0][2] + u[1] * along];
 }
 
@@ -101,11 +126,11 @@ export const wallLengths = (corners) =>
 
 /** Square metres. It is negative when the corners run anticlockwise on the plan. */
 export const signedArea = (corners) =>
-  corners.reduce((sum, point, i) => sum + cross(point, corners[(i + 1) % corners.length]), 0) / 2;
+  corners.reduce((sum, point, i) => sum + flatCross(point, corners[(i + 1) % corners.length]), 0) / 2;
 
 /** Whether any two walls cut through each other, which means that they were not marked in order. */
 export function wallsCross(corners) {
-  const side = (a, b, p) => Math.sign(cross([b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]));
+  const side = (a, b, p) => Math.sign(flatCross([b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]));
   const count = corners.length;
   for (let i = 0; i < count; i++) {
     for (let j = i + 2; j < count; j++) {
