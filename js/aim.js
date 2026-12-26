@@ -10,7 +10,7 @@ import { t, say } from './i18n.js';
  * Every two points make one measurement. Its length is stored and never recalculated, so moving the phone
  * cannot change it. `base` is how many points come before the first measurement.
  */
-function lengths({ base, place, hint, missing, reject, draw }) {
+function lengths({ base, place, hint, missing, reject, step, draw }) {
   const measurements = (points) => {
     const pairs = [];
     for (let i = base; i < points.length; i += 2) pairs.push([points[i], points[i + 1]]);
@@ -23,8 +23,8 @@ function lengths({ base, place, hint, missing, reject, draw }) {
   // How the last length was found, so that a screenshot is enough to look into a wrong one.
   const showFacts = (pair) => {
     const [start, end] = pair;
-    $('aim-facts').hidden = false;
-    say('aim-facts', 'aimFacts', {
+    $('tool-facts').hidden = false;
+    say('tool-facts', 'aimFacts', {
       start: t(start.kind),
       end: t(end.kind),
       range: distance((start.range + end.range) / 2),
@@ -36,6 +36,11 @@ function lengths({ base, place, hint, missing, reject, draw }) {
     place,
     missing,
     reject,
+    step,
+    results: (points) =>
+      measurements(points)
+        .filter(([, end]) => end)
+        .map((pair) => ({ length: pair[1].length, unsure: drifted(pair) })),
     added(point, points) {
       if (measuring(points)) point.length = separation(points.at(-1).position, point.position).straight;
     },
@@ -49,8 +54,8 @@ function lengths({ base, place, hint, missing, reject, draw }) {
       if (points.length <= base) return;
       const last = points.at(-1);
       const length = measuring(points) ? target && separation(last.position, target.point).straight : last.length;
-      $('aim-value').hidden = false;
-      set('aim-value', length === null ? '–' : distance(length, 1));
+      $('tool-value').hidden = false;
+      set('tool-value', length === null ? '–' : distance(length, 1));
       if (!measuring(points)) showFacts(points.slice(-2));
     },
     draw(ctx, view, points, target) {
@@ -100,6 +105,7 @@ export const createWall = (xr) =>
         const point = meetFloor(camera, forward, floor, known);
         return point && { point, kind: 'aimSurface' };
       },
+      step: (points) => (points.length < 2 ? 'wallStepMark' : 'wallStepMeasure'),
       hint: (points) => ['wallFirst', 'wallSecond', 'wallReady'][points.length],
       missing: (points) => (points.length < 2 ? 'wallNoFloor' : 'wallAway'),
       reject: (point, points) => (points.length === 1 && tooNear(points[0].position, point) ? 'wallTooNear' : null),

@@ -12,6 +12,12 @@ const sendSensors = (page, angles) =>
     }, 16);
   }, angles);
 
+// Opens the compass screen. The sensors start without a tap, because the tests already have the permission.
+const openCompass = async (page) => {
+  await page.goto('/#/compass');
+  await expect(page.locator('#live')).toBeVisible();
+};
+
 // Stands in for ARCore: the camera looks along the WebXR -z axis and backs away 2 m.
 // The camera measuring tool reads `xrSurface` and `xrDetail`, the places where the line of sight meets a flat
 // surface or a single detail. `xrLook` instead turns the camera from one point toward another. `xrDrift` moves the anchor with that number, as if tracking had corrected itself.
@@ -85,15 +91,18 @@ const fakeWebXR = () => {
 };
 
 let pageErrors;
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  // The help opens by itself the first time that a tool is used. Only its own test needs that.
+  await page.addInitScript(() => {
+    if (window.name !== 'first visit') localStorage['help-seen'] = '["aim","wall","room","touch","compass"]';
+  });
 });
 test.afterEach(() => expect(pageErrors).toEqual([]));
 
 test('shows position, heading and motion', async ({ page }) => {
-  await page.goto('/');
-  await page.click('#start');
+  await openCompass(page);
   await sendSensors(page, { alpha: 270, beta: 80, gamma: 0 });
   await expect(page.locator('#heading')).toHaveText('90°');
   await expect(page.locator('#cardinal')).toHaveText('East');
@@ -105,22 +114,20 @@ test('shows position, heading and motion', async ({ page }) => {
 });
 
 test('camera AR opens with the compass and closes', async ({ page }) => {
-  await page.goto('/');
-  await page.click('#start');
+  await openCompass(page);
   await sendSensors(page, { alpha: 270, beta: 80, gamma: 0 });
   await page.click('#open-ar');
   await expect(page.locator('#ar-heading')).toHaveText('90° East');
   await expect(page.locator('#camera')).toBeVisible();
-  await expect(page.locator('#measure')).toBeHidden();
-  await expect(page.locator('#phone')).toBeHidden();
+  await expect(page.locator('#tool-info')).toBeHidden();
+  expect(await page.locator('#ar').boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() });
   await page.click('#close-ar');
   await expect(page.locator('#ar')).toBeHidden();
 });
 
 test('tracked AR measures movement in compass directions', async ({ page }) => {
   await page.addInitScript(fakeWebXR);
-  await page.goto('/');
-  await page.click('#start');
+  await openCompass(page);
   await sendSensors(page, { alpha: 270, beta: 90, gamma: 0 });
   await expect(page.locator('#heading')).toHaveText('90°');
   await page.click('#open-ar');
@@ -149,8 +156,8 @@ test.describe('measuring with the camera', () => {
     await page.evaluate(() => (window.xrPosition = [0, 1, 0]));
   };
   const look = (page, surface) => page.evaluate((p) => (window.xrSurface = p), surface);
-  const hint = (page) => page.locator('#aim-hint');
-  const value = (page) => page.locator('#aim-value');
+  const hint = (page) => page.locator('#tool-hint');
+  const value = (page) => page.locator('#tool-value');
   const add = async (page, surface) => {
     await look(page, surface);
     await expect(value(page)).not.toHaveText('–');
@@ -159,7 +166,7 @@ test.describe('measuring with the camera', () => {
 
   test('measures between two points without starting the sensors', async ({ page }) => {
     await open(page);
-    await expect(page.locator('.hud')).toBeHidden();
+    await expect(page.locator('#hud')).toBeHidden();
     await expect(hint(page)).toContainText('not recognised yet');
     await look(page, [0, 0, -1]);
     await expect(hint(page)).toContainText('on one end');
@@ -175,11 +182,10 @@ test.describe('measuring with the camera', () => {
     await expect(value(page)).toHaveText('50.0 cm');
     await page.click('#close-ar');
     await expect(page.locator('#ar')).toBeHidden();
-    await page.click('#start');
+    await page.click('#nav [data-view=compass]');
     await page.click('#open-ar');
-    await expect(page.locator('.hud')).toBeVisible();
+    await expect(page.locator('#hud')).toBeVisible();
     await expect(page.locator('#aim-panel')).toBeHidden();
-    await expect(page.locator('#close-ar')).toHaveText('Close AR');
   });
 
   test('keeps a finished length and marks it when the phone loses its bearings', async ({ page }) => {
@@ -195,7 +201,7 @@ test.describe('measuring with the camera', () => {
     await page.evaluate(() => (window.xrDrift = { 1: [0.03, 0, 0] }));
     await expect(hint(page)).toContainText('lost its bearings');
     await expect(value(page)).toHaveText('12.0 cm');
-    await expect(page.locator('#aim-facts')).toHaveText('From surface to surface, 1.42 m away. Now: 15.0 cm');
+    await expect(page.locator('#tool-facts')).toHaveText('From surface to surface, 1.42 m away. Now: 15.0 cm');
   });
 
   test('undoes points one by one, and undoes clearing', async ({ page }) => {
@@ -272,7 +278,7 @@ test.describe('measuring with the camera', () => {
     await mark(page, [0.5, 0, -2], 'on the other end', false);
     await mark(page, [0.5, 2.3, -2], 'Done');
     await expect(value(page)).toHaveText('2.30 m');
-    await expect(page.locator('#aim-facts')).toContainText('From wall to wall');
+    await expect(page.locator('#tool-facts')).toContainText('From wall to wall');
     await lookAt(page, [0, 1, 3]);
     await expect(hint(page)).toContainText('wall you marked');
   });
@@ -292,6 +298,11 @@ test.describe('measuring with the camera', () => {
     await mark(page, [-1, 0, 1.5], 'Wall 4: aim at the line');
     await page.click('#aim-finish');
     await expect(hint(page)).toContainText('A wall is missing');
+    // Leaving now would lose the walls.
+    await page.click('#close-ar');
+    await expect(page.locator('#sheet')).toContainText('walls you have marked will be lost');
+    await page.click('#sheet-stay');
+    await expect(page.locator('#tool-step')).toContainText('3 walls done');
     await mark(page, [-2, 0, 1], 'Wall 4: aim at another');
     await expect(page.locator('#aim-finish')).toBeHidden();
     await mark(page, [-2, 0, -0.5], 'Wall 5: aim at the line');
@@ -307,7 +318,7 @@ test.describe('measuring with the camera', () => {
     expect((await download).suggestedFilename()).toBe('plan.png');
     await page.click('#plan-close');
     await page.reload();
-    await page.click('#open-plan');
+    await page.click('#recent-list .open');
     await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
   });
 
@@ -371,12 +382,11 @@ test.describe('measuring with the camera', () => {
 test('tape measure gives the straight line between two taps', async ({ page }) => {
   await page.addInitScript(fakeWebXR);
   await page.goto('/');
-  await page.click('#start');
   await page.evaluate(() => (window.xrPosition = [0, 0, 0]));
-  await page.click('#open-ar');
+  await page.click('#open-touch');
   const move = (position) => page.evaluate((p) => (window.xrPosition = p), position);
-  const button = page.locator('#measure');
-  const value = page.locator('#measure-value');
+  const button = page.locator('#touch-set');
+  const value = page.locator('#tool-value');
 
   await expect(button).toHaveText('Set start');
   await button.click();
@@ -386,36 +396,36 @@ test('tape measure gives the straight line between two taps', async ({ page }) =
   await move([5, 0, 5]);
   await move([1.2, -0.9, 0]);
   await expect(value).toHaveText('1.50 m');
-  await expect(page.locator('#measure-parts')).toHaveText('1.20 m along the floor, 90 cm down');
+  await expect(page.locator('#tool-facts')).toHaveText('1.20 m along the floor, 90 cm down');
   await button.click();
   await expect(button).toHaveText('Measure again');
   await move([3, 0, 3]);
-  await expect(page.locator('#ar-moved')).toContainText('4.24 m');
   await expect(value).toHaveText('1.50 m');
   await button.click();
   await expect(button).toHaveText('Set start');
   await expect(value).toBeHidden();
+  await page.click('#close-ar');
+  await expect(page.locator('#recent-list li')).toContainText('1.50 m');
 });
 
 test('tape measure waits for tracking and drops a measurement when tracking restarts', async ({ page }) => {
   await page.addInitScript(fakeWebXR);
   await page.goto('/');
-  await page.click('#start');
   await page.evaluate(() => (window.xrLost = true));
-  await page.click('#open-ar');
-  await expect(page.locator('#measure')).toBeDisabled();
+  await page.click('#open-touch');
+  await expect(page.locator('#touch-set')).toBeDisabled();
   await page.evaluate(() => (window.xrLost = false));
-  await page.click('#measure');
-  await expect(page.locator('#measure')).toHaveText('Set end');
+  await page.click('#touch-set');
+  await expect(page.locator('#touch-set')).toHaveText('Set end');
   await page.evaluate(() => window.xrSpace.dispatchEvent(new Event('reset')));
-  await expect(page.locator('#measure')).toHaveText('Set start');
+  await expect(page.locator('#touch-set')).toHaveText('Set start');
 });
 
 test('tape measure starts from the chosen side of the phone', async ({ page }) => {
   await page.addInitScript(fakeWebXR);
-  await page.goto('/');
-  await page.click('#start');
-  await page.click('#phone summary');
+  await page.goto('/#/settings');
+  await expect(page.locator('#phone-summary')).toHaveText('Not set');
+  await page.click('.link-row');
   await expect(page.locator('#phone-status')).toContainText('Not set');
   const size = { width: 70, height: 150, cameraRight: 90, cameraTop: 20 };
   for (const [field, value] of Object.entries(size)) await page.fill(`#${field}`, String(value));
@@ -423,17 +433,19 @@ test('tape measure starts from the chosen side of the phone', async ({ page }) =
   await expect(page.locator('#phone-status')).toContainText('Check the numbers');
   await page.fill('#cameraRight', '50');
   await page.click('#phone-form button');
-  await expect(page.locator('#phone-status')).toContainText('Saved');
+  await expect(page.locator('#phone-status')).toContainText('Size saved');
 
   // The size is still there after a reload.
   await page.reload();
-  await page.click('#start');
   await expect(page.locator('#cameraRight')).toHaveValue('50');
+  await page.click('.back');
+  await expect(page.locator('#phone-summary')).toHaveText('Saved');
+  await page.click('#nav [data-view=measure]');
 
   await page.evaluate(() => (window.xrPosition = [0, 0, 0]));
-  await page.click('#open-ar');
-  const value = page.locator('#measure-value');
-  await page.click('#measure');
+  await page.click('#open-touch');
+  const value = page.locator('#tool-value');
+  await page.click('#touch-set');
   await expect(value).toHaveText('0 cm');
   // The right side is one phone width away from the left side.
   await page.getByText('Right', { exact: true }).click();
@@ -441,129 +453,180 @@ test('tape measure starts from the chosen side of the phone', async ({ page }) =
   // Moving left by that width puts the right side on the same mark.
   await page.evaluate(() => (window.xrPosition = [-0.07, 0, 0]));
   await expect(value).toHaveText('0 cm');
-  await page.click('#measure');
+  await page.click('#touch-set');
   await expect(page.locator('#sides')).toBeHidden();
 });
 
 test('switches between English and Spanish and remembers the choice', async ({ page }) => {
   await page.addInitScript(fakeWebXR);
-  await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('#start')).toHaveText('Start sensors');
-  await page.click('#start');
+  await openCompass(page);
   await sendSensors(page, { alpha: 90, beta: 80, gamma: 0 });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#cardinal')).toHaveText('West');
 
+  await page.click('#nav [data-view=settings]');
   await page.getByText('Español').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.locator('#phone-summary')).toHaveText('Sin guardar');
+  await page.click('#nav [data-view=compass]');
   await expect(page.locator('#cardinal')).toHaveText('Oeste');
   await expect(page.locator('#card')).toContainText('O');
-  await expect(page.locator('#phone-status')).toContainText('Sin guardar');
-  await expect(page.locator('#ar-note')).toContainText('medir una distancia');
   await expect(page.locator('#lat')).toHaveText('4.598100°');
   await expect(page.locator('#gravity td').nth(1)).toHaveText('9,8');
-
   await page.click('#open-ar');
   await expect(page.locator('#ar-moved')).toContainText('1,90 m al este');
-  await expect(page.locator('#measure-hint')).toContainText('borde izquierdo');
   await page.click('#close-ar');
 
   await page.reload();
-  await expect(page.locator('#start')).toHaveText('Activar sensores');
+  await expect(page.locator('h1:visible')).toHaveText('Brújula');
+  await page.click('#nav [data-view=settings]');
   await page.getByText('English').click();
-  await expect(page.locator('#start')).toHaveText('Start sensors');
+  await expect(page.locator('h1:visible')).toHaveText('Settings');
 });
 
-test.describe('guided tests in Spanish', () => {
+test('moves between screens with the menu, the back button and a direct address', async ({ page }) => {
+  await page.goto('/');
+  const title = page.locator('h1:visible');
+  const active = page.locator('#nav [aria-current]');
+  await expect(title).toHaveText('What do you want to measure?');
+  await page.click('#nav [data-view=settings]');
+  await expect(title).toHaveText('Settings');
+  await expect(title).toBeFocused();
+  await expect(active).toHaveText('Settings');
+  await page.goBack();
+  await expect(active).toHaveText('Measure');
+  await page.goto('/#/phone');
+  await expect(title).toHaveText('Phone size');
+  await expect(active).toHaveText('Settings');
+  await page.goto('/#/nothing');
+  await expect(title).toHaveText('What do you want to measure?');
+});
+
+test('explains a tool the first time and again when asked', async ({ page }) => {
+  await page.addInitScript(fakeWebXR);
+  await page.addInitScript(() => {
+    if (window.name === 'first visit') return;
+    window.name = 'first visit'; // survives a reload
+    localStorage.removeItem('help-seen');
+  });
+  await page.goto('/');
+  await page.click('#open-wall');
+  const sheet = page.locator('#sheet');
+  await expect(sheet).toContainText('On a wall');
+  await expect(page.locator('#sheet-steps li')).toHaveCount(3);
+  await expect(page.locator('#sheet-stay')).toBeFocused();
+  await page.click('#sheet-stay');
+  await page.click('#close-ar');
+  await page.reload();
+  await page.click('#open-wall');
+  await expect(page.locator('#ar')).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await page.click('#ar-help');
+  await expect(sheet).toBeVisible();
+});
+
+test('lists recent measurements, deletes one and brings it back', async ({ page }) => {
+  await page.addInitScript(fakeWebXR);
+  await page.addInitScript(() => {
+    const lengths = [{ length: 0.164 }, { length: 1.5, unsure: true }];
+    const time = Date.UTC(2026, 11, 26, 17);
+    localStorage.recent ??= JSON.stringify([{ time, tool: 'aim', lengths }, { time, tool: 'unknown', lengths }, null]);
+  });
+  await page.goto('/');
+  const rows = page.locator('#recent-list li');
+  await expect(rows).toHaveCount(1); // what cannot be read is left out
+  await expect(rows).toContainText('16.4 cm · 1.50 m ?');
+  await expect(rows).toContainText('Dec 26');
+  await page.getByRole('button', { name: 'Delete from recent' }).click();
+  await expect(page.locator('#recent')).toBeHidden();
+  await page.click('#toast-undo');
+  await expect(rows).toHaveCount(1);
+  await page.reload();
+  await expect(rows).toHaveCount(1);
+});
+
+test('keeps the plan that an earlier version saved', async ({ page }) => {
+  await page.addInitScript(() => (localStorage['room-plan'] ??= '[[0,0],[4,0],[4,3],[0,3]]'));
+  await page.goto('/');
+  await page.click('#recent-list .open');
+  await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
+});
+
+test.describe('checking the phone size, in Spanish', () => {
   test.use({ locale: 'es-CO' });
   // The camera is 50 mm from the left side and 20 mm from the top of a 70 by 150 mm phone.
   const size = { width: 70, height: 150, cameraRight: 50, cameraTop: 20 };
   const place = (page, position, flipped = false) =>
     page.evaluate(([p, f]) => Object.assign(window, { xrPosition: p, xrFlipped: f }), [position, flipped]);
-  const open = async (page, which, saved) => {
+  const open = async (page, saved) => {
     await page.addInitScript(fakeWebXR);
-    if (saved) await page.addInitScript((s) => localStorage.setItem('phone-size', JSON.stringify(s)), saved);
-    await page.goto('/');
-    await page.click('#start');
-    await page.click('#guide summary');
+    await page.addInitScript((s) => localStorage.setItem('phone-size', JSON.stringify(s)), saved);
+    await page.goto('/#/phone');
     await place(page, [0.05, 0.055, 0]);
-    await page.click(which);
+    await page.click('#open-check');
   };
-  const title = (page) => page.locator('#measure-parts');
-  const status = (page) => page.locator('#measure-status');
-  const value = (page) => page.locator('#measure-value');
+  const step = (page) => page.locator('#tool-step');
+  const hint = (page) => page.locator('#tool-hint');
+  const status = (page) => page.locator('#tool-status');
+  const value = (page) => page.locator('#tool-value');
 
-  test('measures an object without saved sizes', async ({ page }) => {
-    await open(page, '#open-guide-object');
-    await expect(title(page)).toHaveText('Paso 1 de 2');
-    await expect(page.locator('#measure-hint')).toContainText('extremo izquierdo');
+  test('confirms correct sizes', async ({ page }) => {
+    await open(page, size);
+    await expect(step(page)).toHaveText('Paso 1 de 2');
+    await expect(page.locator('#check-picture')).toBeVisible();
     await expect(status(page)).toHaveText('Teléfono en posición');
-    await expect(page.locator('#guide-picture')).toBeVisible();
-    await page.click('#measure');
-    await expect(title(page)).toHaveText('Paso 2 de 2');
-    await place(page, [1.3, 0.055, 0]);
-    await expect(value(page)).toHaveText('1,25 m');
-    await page.click('#measure');
-    await expect(title(page)).toHaveText('Largo del objeto');
-    await expect(status(page)).toBeHidden();
-    await page.click('#measure');
-    await expect(title(page)).toHaveText('Paso 1 de 2');
-    await page.click('#close-ar');
-
-    // The normal AR view is back afterwards.
-    await page.click('#open-ar');
-    await expect(page.locator('#close-ar')).toHaveText('Cerrar AR');
-    await expect(page.locator('.hud')).toBeVisible();
-    await expect(page.locator('#guide-picture')).toBeHidden();
-    await expect(status(page)).toBeHidden();
-  });
-
-  test('checks correct phone sizes', async ({ page }) => {
-    await open(page, '#open-guide-check', size);
-    await page.click('#measure');
+    await page.click('#touch-set');
     await expect(status(page)).toHaveText('Sigue girando hasta que el teléfono quede de cabeza');
     // Tapping too early keeps the step and leaves the reason on the screen.
-    await page.click('#measure', { force: true });
-    await expect(title(page)).toHaveText('Paso 2 de 2');
+    await page.click('#touch-set', { force: true });
+    await expect(step(page)).toHaveText('Paso 2 de 2');
     await place(page, [-0.05, -0.055, 0], true);
     await expect(page.locator('#ar')).toHaveClass(/flipped/);
     await expect(status(page)).toHaveText('Teléfono en posición');
-    await page.click('#measure');
+    await page.click('#touch-set');
     await expect(value(page)).toHaveText('0 cm');
-    await expect(page.locator('#measure-hint')).toHaveText('Las medidas C y D son correctas.');
+    await expect(hint(page)).toHaveText('Las medidas C y D son correctas.');
+    await expect(page.locator('#check-picture')).toBeHidden();
+
+    // Nothing of the check stays behind in the other tools.
+    await page.click('#close-ar');
+    await page.click('#nav [data-view=measure]');
+    await place(page, [0, 0, 0]);
+    await page.click('#open-touch');
+    await expect(page.locator('#touch-set')).toHaveText('Fijar inicio');
+    await expect(page.locator('#sides')).toBeVisible();
+    await expect(status(page)).toBeHidden();
+    await expect(page.locator('#tool-result')).toBeHidden();
   });
 
   test('suggests a better camera position', async ({ page }) => {
-    await open(page, '#open-guide-check', { ...size, cameraRight: 65 });
-    await page.click('#measure');
+    await open(page, { ...size, cameraRight: 65 });
+    await page.click('#touch-set');
     await place(page, [-0.05, -0.055, 0], true);
     await expect(status(page)).toHaveText('Teléfono en posición');
-    await page.click('#measure');
+    await page.click('#touch-set');
     await expect(value(page)).toHaveText('3 cm');
-    await expect(page.locator('#measure-hint')).toContainText('C = 50 mm y D = 20 mm');
+    await expect(hint(page)).toContainText('C = 50 mm y D = 20 mm');
   });
 
   test('says what is missing when the phone is held wrongly or tracking is lost', async ({ page }) => {
-    await open(page, '#open-guide-object');
+    await open(page, size);
     await place(page, [0, 0, 0], true);
     await expect(status(page)).toHaveText('Levanta la parte de arriba del teléfono');
     await place(page, [0, 0, 0]);
-    await page.click('#measure');
-    await expect(title(page)).toHaveText('Paso 2 de 2');
-    await place(page, [1, 0, 0], true);
-    await expect(status(page)).toHaveText('Pon el teléfono en la misma posición que en el paso 1');
+    await page.click('#touch-set');
+    await expect(step(page)).toHaveText('Paso 2 de 2');
     await page.evaluate(() => (window.xrLost = true));
     await expect(status(page)).toHaveText('Mueve el teléfono despacio para que encuentre su posición');
     await page.evaluate(() => window.xrSpace.dispatchEvent(new Event('reset')));
-    await expect(title(page)).toHaveText('Paso 1 de 2');
+    await expect(step(page)).toHaveText('Paso 1 de 2');
   });
 
-  test('needs saved sizes only for the check', async ({ page }) => {
-    await open(page, '#guide summary');
-    await page.click('#guide summary');
-    await expect(page.locator('#open-guide-check')).toBeDisabled();
-    await expect(page.locator('#guide-note')).toBeVisible();
-    await expect(page.locator('#open-guide-object')).toBeEnabled();
+  test('needs saved sizes', async ({ page }) => {
+    await page.addInitScript(fakeWebXR);
+    await page.goto('/#/phone');
+    await expect(page.locator('#open-check')).toBeDisabled();
+    await expect(page.locator('#check-note')).toBeVisible();
   });
 });
 
@@ -574,8 +637,7 @@ for (const locale of ['en-US', 'es-CO']) {
       const files = [];
       page.on('request', (request) => files.push(new URL(request.url())));
       await page.addInitScript(fakeWebXR);
-      await page.goto('/');
-      await page.click('#start');
+      await openCompass(page);
       const own = files.filter(({ pathname }) => /\.(js|css)$/.test(pathname));
       expect(own.length).toBeGreaterThan(10);
       for (const { pathname, search } of own) expect(search, pathname).toMatch(/^\?v=\w{10}$/);
@@ -589,8 +651,7 @@ for (const locale of ['en-US', 'es-CO']) {
 
 test('explains an approximate location', async ({ page, context }) => {
   await context.setGeolocation({ latitude: 5.5, longitude: -73.4, accuracy: 2000 });
-  await page.goto('/');
-  await page.click('#start');
+  await openCompass(page);
   await expect(page.locator('#position-note')).toContainText('Approximate location');
   await expect(page.locator('#lat')).toHaveText('5.500000°');
 });
@@ -609,9 +670,7 @@ test('lens finder notices the covered lens and releases the camera', async ({ pa
     }, 50);
     navigator.mediaDevices.getUserMedia = async () => (window.lensStream = canvas.captureStream());
   });
-  await page.goto('/');
-  await page.click('#start');
-  await page.click('#phone summary');
+  await page.goto('/#/phone');
   await page.click('#find-lens');
   const step = page.locator('#lens-step');
   const cover = (covered) => page.evaluate((value) => (window.lensCovered = value), covered);
@@ -630,8 +689,7 @@ test('lens finder notices the covered lens and releases the camera', async ({ pa
 
 test('falls back to the camera when WebXR does not start', async ({ page }) => {
   await page.addInitScript(fakeWebXR);
-  await page.goto('/');
-  await page.click('#start');
+  await openCompass(page);
   await page.evaluate(() => (window.xrFails = true));
   await page.click('#open-ar');
   await expect(page.locator('#camera')).toBeVisible();
@@ -640,7 +698,7 @@ test('falls back to the camera when WebXR does not start', async ({ page }) => {
 test.describe('without permissions', () => {
   test.use({ permissions: [] });
   test('explains what is blocked', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#/compass');
     await page.click('#start');
     await expect(page.locator('#position-note')).toContainText('Location is blocked');
     await expect(page.locator('#cardinal')).toHaveText('No compass');

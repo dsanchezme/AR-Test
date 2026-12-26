@@ -1,20 +1,31 @@
-// Connects the page's buttons to the sensors, the readings and the AR view.
+// Connects the screens to the tools, the sensors and the AR view.
 import { $, has } from './dom.js';
 import { say, translatePage, setUpLanguageSwitch } from './i18n.js';
-import { state, startSensors } from './sensors.js';
+import { state, startSensors, canStartAlone, watchPosition, pausePosition } from './sensors.js';
 import { drawDial, requestRender } from './readings.js';
 import { setUpPhoneForm } from './phone.js';
-import { createGuide } from './guide.js';
 import { AIM_FEATURES } from './points.js';
 import { createAim, createWall } from './aim.js';
 import { createRoom } from './room.js';
-import { setUpPlan, showPlan } from './plan.js';
+import { createMeasure } from './measure.js';
+import { createCheck } from './check.js';
+import { setUpPlan, openPlan } from './plan.js';
+import { keepLengths, keepPlan, renderRecent } from './recent.js';
 import { findLens } from './lens.js';
-import { openAR, closeAR, describeAR } from './ar.js';
+import { openAR, closeAR, leaveAR, describeAR } from './ar.js';
+import { setUpSheet, showHelp, showHelpOnce } from './sheet.js';
+import { setUpToast } from './toast.js';
+import { setUpViews } from './views.js';
 
 const SENSOR_WAIT = 3000; // milliseconds before saying that a sensor is missing
 
+/* The compass screen */
+
+let sensorsStarted = false;
+
 async function start() {
+  if (sensorsStarted) return;
+  sensorsStarted = true;
   const { orientation, motion } = await startSensors(requestRender);
   $('intro').hidden = true;
   $('live').hidden = false;
@@ -35,27 +46,96 @@ function explainMissingSensors(orientation, motion) {
   }
 }
 
-$('start').addEventListener('click', start, { once: true });
-const measureWith = (createTool) => () => {
-  $('aim-note').hidden = true;
-  openAR(createTool, { features: AIM_FEATURES, failed: 'aimNotStarted' });
-};
+async function viewChanged(name) {
+  if (name !== 'compass') {
+    pausePosition();
+  } else if (sensorsStarted) {
+    watchPosition();
+    requestRender();
+  } else if (await canStartAlone()) {
+    start();
+  }
+}
+
+/* The tools that open the camera */
+
 const finishRoom = async (corners) => {
   await closeAR(); // a dialog cannot be seen while AR has the screen
-  showPlan(corners);
+  keepPlan(corners);
+  openPlan(corners);
 };
-$('open-aim').addEventListener('click', measureWith(createAim));
-$('open-wall').addEventListener('click', measureWith(createWall));
-$('open-room').addEventListener('click', measureWith(createRoom(finishRoom)));
-$('open-ar').addEventListener('click', () => openAR());
-$('open-guide-object').addEventListener('click', () => openAR(() => createGuide('object')));
-$('open-guide-check').addEventListener('click', () => openAR(() => createGuide('check')));
+
+// `title` and `steps` are the text keys of the help. A tool without `steps` explains itself as it goes.
+// The rest is what `openAR` needs.
+const TOOLS = {
+  aim: {
+    title: 'aimOpen',
+    steps: ['aimHelpMove', 'aimHelpStart', 'aimHelpEnd'],
+    create: createAim,
+    features: AIM_FEATURES,
+    failed: 'aimNotStarted',
+  },
+  wall: {
+    title: 'wallOpen',
+    steps: ['aimHelpMove', 'wallHelpBase', 'wallHelpMeasure'],
+    create: createWall,
+    features: AIM_FEATURES,
+    failed: 'aimNotStarted',
+  },
+  room: {
+    title: 'roomOpenTool',
+    steps: ['aimHelpMove', 'roomHelpWall', 'roomHelpOrder', 'roomHelpFinish'],
+    create: createRoom(finishRoom),
+    features: AIM_FEATURES,
+    failed: 'aimNotStarted',
+  },
+  touch: {
+    title: 'touchOpen',
+    steps: ['touchHelpSide', 'touchHelpStart', 'touchHelpEnd'],
+    create: createMeasure,
+    failed: 'aimNotStarted',
+  },
+  check: { title: 'checkTitle', create: createCheck, failed: 'aimNotStarted', note: 'check-note' },
+  compass: { title: 'navCompass', steps: ['compassHelpHorizon', 'compassHelpPath', 'compassHelpMetal'] },
+};
+
+let openTool = null;
+
+async function open(name) {
+  const tool = TOOLS[name];
+  $('aim-note').hidden = true;
+  say('ar-title', tool.title);
+  $('ar-help').hidden = !tool.steps;
+  const opened = await openAR(tool.create, { ...tool, finished: (lengths) => keepLengths(name, lengths) });
+  if (!opened) return;
+  openTool = tool;
+  if (tool.steps) showHelpOnce(name, tool);
+}
+
+for (const [button, name] of [
+  ['open-aim', 'aim'],
+  ['open-wall', 'wall'],
+  ['open-room', 'room'],
+  ['open-touch', 'touch'],
+  ['open-check', 'check'],
+  ['open-ar', 'compass'],
+]) {
+  $(button).addEventListener('click', () => open(name));
+}
+$('ar-help').addEventListener('click', () => openTool && showHelp(openTool));
+$('close-ar').addEventListener('click', leaveAR);
+
+$('start').addEventListener('click', start);
 $('find-lens').addEventListener('click', findLens);
 $('lens-close').addEventListener('click', () => $('lens-finder').close());
-$('close-ar').addEventListener('click', () => closeAR());
+
 drawDial();
 translatePage();
-setUpLanguageSwitch(requestRender);
+setUpLanguageSwitch(renderRecent);
 setUpPhoneForm();
 setUpPlan();
+setUpSheet();
+setUpToast();
+renderRecent();
+setUpViews(viewChanged);
 describeAR();

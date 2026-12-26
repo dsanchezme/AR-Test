@@ -36,9 +36,11 @@ export const phoneSize = () => saved ?? TYPICAL;
 export const phoneSizeKnown = () => saved !== null;
 
 function describe() {
-  $('open-guide-check').disabled = !saved;
-  $('guide-note').hidden = !!saved;
+  $('open-check').disabled = !saved;
+  $('check-note').hidden = !!saved;
+  say('check-note', 'checkNeedsSize');
   say('phone-status', saved ? 'phoneSaved' : 'phoneNotSet');
+  say('phone-summary', saved ? 'phoneSummarySaved' : 'phoneSummaryNotSet');
 }
 
 /** Fills in the size form and saves it on this device when submitted. */

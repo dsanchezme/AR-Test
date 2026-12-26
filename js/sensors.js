@@ -69,25 +69,15 @@ function onPositionError(error) {
   onChange();
 }
 
-/**
- * Asks for permission and starts every sensor. Call it from a tap: iOS requires that.
- * `changed` runs after each new reading. Resolves to the 'granted' or 'denied'
- * answer for orientation and motion.
- */
-export async function startSensors(changed) {
-  onChange = changed;
-  const ask = (type) => (type?.requestPermission ? type.requestPermission().catch(() => 'denied') : 'granted');
-  const [orientation, motion] = await Promise.all([ask(window.DeviceOrientationEvent), ask(window.DeviceMotionEvent)]);
+let watch = null;
 
-  // Nothing arrives if access was refused, so listening is always safe.
-  window.addEventListener('deviceorientationabsolute', onOrientation);
-  window.addEventListener('deviceorientation', onOrientation);
-  window.addEventListener('devicemotion', onMotion);
-
+/** Follows the GPS position. Needs `startSensors` first. */
+export function watchPosition() {
+  if (watch !== null) return;
   if (!window.isSecureContext) {
     state.positionProblem = 'insecure';
   } else if (navigator.geolocation) {
-    navigator.geolocation.watchPosition(onPosition, onPositionError, {
+    watch = navigator.geolocation.watchPosition(onPosition, onPositionError, {
       enableHighAccuracy: true,
       maximumAge: 0,
       timeout: 30000,
@@ -95,5 +85,37 @@ export async function startSensors(changed) {
   } else {
     state.positionProblem = 'unsupported';
   }
+}
+
+/** Stops the GPS while nothing shows the position, because it uses a lot of battery. */
+export function pausePosition() {
+  if (watch !== null) navigator.geolocation.clearWatch(watch);
+  watch = null;
+}
+
+// The answer is 'denied' where the browser wants a tap first, as on iOS.
+const ask = (type) => (type?.requestPermission ? type.requestPermission().catch(() => 'denied') : 'granted');
+
+/** Whether the sensors can start without a tap, because the person allowed them on an earlier visit. */
+export async function canStartAlone() {
+  const location = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
+  return location?.state === 'granted' && (await ask(window.DeviceOrientationEvent)) === 'granted';
+}
+
+/**
+ * Asks for permission and starts every sensor. Call it from a tap: iOS requires that.
+ * `changed` runs after each new reading. Resolves to the 'granted' or 'denied'
+ * answer for orientation and motion.
+ */
+export async function startSensors(changed) {
+  onChange = changed;
+  const [orientation, motion] = await Promise.all([ask(window.DeviceOrientationEvent), ask(window.DeviceMotionEvent)]);
+
+  // Nothing arrives if access was refused, so listening is always safe.
+  window.addEventListener('deviceorientationabsolute', onOrientation);
+  window.addEventListener('deviceorientation', onOrientation);
+  window.addEventListener('devicemotion', onMotion);
+
+  watchPosition();
   return { orientation, motion };
 }
