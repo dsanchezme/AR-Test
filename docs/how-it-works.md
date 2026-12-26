@@ -56,17 +56,17 @@ Raw compass readings shake, so each new reading moves the shown axes a quarter o
 
 ARCore builds a map of the surfaces around the phone, in metres. On every frame, `js/points.js` asks where the camera's line of sight meets one. The phone's own size does not matter, so there is nothing to calibrate.
 
-| Problem                                              | What the app does                                                                                                                               |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hands shake                                          | A point is the median of the last 0.4 seconds. It is only set while those readings agree to within 1.5% of the distance, and at least 5 mm      |
-| ARCore corrects its map, so points slide off objects | Each point is tied to an anchor, which ARCore moves along with its map                                                                          |
-| Those corrections would change finished lengths      | The length is stored when the second point is set and never recalculated                                                                        |
-| A stored length could hide a real tracking error     | If the anchors no longer match the stored length, by more than 5% and at least 1.5 cm, the length gets a **?**                                  |
-| Chrome extends the farthest surface without limit    | Single recognised details are read too. One that is over 7% nearer than the surface wins, for example on a wall with recognised floor behind it |
+| Problem                                              | What the app does                                                                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hands shake                                          | A point is the median of the last 0.4 seconds. It is only set while those readings agree to within 1.5% of the distance, and at least 5 mm |
+| ARCore corrects its map, so points slide off objects | Each point is tied to an anchor, which ARCore moves along with its map                                                                     |
+| Those corrections would change finished lengths      | The length is stored when the second point is set and never recalculated                                                                   |
+| A stored length could hide a real tracking error     | If the anchors no longer match the stored length, by more than 5% and at least 1.5 cm, the length gets a **?**                             |
+| Chrome extends the farthest surface without limit    | Chrome can also find single details, but only with an experimental flag. Then a detail over 7% nearer than the surface wins                |
 
 The first point also has to wait until the phone has moved 20 cm, because the camera needs two viewpoints to judge depth.
 
-First result on a Galaxy A22: a 17 cm book measured 16 cm and an 11 cm edge measured 11 cm. In the screenshot, though, the second line is about 6% longer than the edge, so both lengths came out roughly 6 to 8% short. The cause is not known yet. The small line under a result (`aim-facts`) is there to separate the possible ones: a noisy detail used in place of a surface, or a map that ARCore corrected after the length was stored.
+First result on a Galaxy A22: a 17 cm book measured 16 cm and an 11 cm edge measured 11 cm. In the screenshot, though, the second line is about 6% longer than the edge, so both lengths came out roughly 6 to 8% short. The cause is not known yet. The small line under a result (`aim-facts`) shows whether ARCore corrected its map after the length was stored, which is one possible cause.
 
 These limits are estimates, not yet tuned on a real phone. The distance readings come from surface detection only, because Google's device list does not show the depth feature for the Galaxy A22 the app is tested on.
 
@@ -81,6 +81,8 @@ A wall is stored as two points on the line where it meets the floor. Gravity giv
 The first point needs a recognised floor. After that, the app knows the floor's height. Where the phone recognises something else, such as a table or an endless wall, it uses that height instead.
 
 When something hides the floor edge, the ceiling edge does the same job, because a vertical wall is in the same place at both. The app learns the ceiling's height once: the camera is aimed at the top of a wall that is already marked, and that wall's position gives the height. After that, a spot on the ceiling edge is where the line of sight reaches that height. Nothing has to be recognised there, so plain ceilings work. A wrong ceiling height moves every wall marked by the ceiling, and sloping ceilings do not work.
+
+When both edges are hidden, two spots on things that touch the wall will do, at any height. Here there is no known height to calculate with, so the phone uses a surface if it recognises one there. A level surface at the floor's height is ignored, because ARCore extends the floor past the walls. Without a surface, `triangulate` in `js/geometry.js` finds the spot from two lines of sight, at least 40 cm apart. These spots are less exact. From 2.5 m away with a step of 50 cm, an aiming error of 0.3° puts a spot about 7 cm off. If a spot is 3 cm off and they are only 30 cm apart, the wall turns by almost 6°.
 
 For a room, each wall's line is extended until it meets the next one. That gives the corners, also behind furniture. All points are read together when the plan is made, so every correction that ARCore made on the way is included. The app refuses points under 30 cm apart, neighbouring walls that differ by less than 15°, and walls that cross each other.
 

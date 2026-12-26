@@ -40,8 +40,8 @@ const fakeWebXR = () => {
     async updateRenderState(state) {
       this.renderState = state;
     }
-    async requestHitTestSource({ entityTypes }) {
-      return entityTypes[0];
+    async requestHitTestSource(options) {
+      return window.xrOnlySurfaces ? 'plane' : options.entityTypes[0]; // as Chrome does without its flag
     }
     async requestReferenceSpace(type) {
       if (type === 'viewer') return {};
@@ -246,13 +246,13 @@ test.describe('measuring with the camera', () => {
   });
 
   // Looks from the middle of the room at a point, which the phone recognises as floor if it is on the floor.
-  const lookAt = (page, to, recognised = to[1] === 0) =>
+  const lookAt = (page, to, recognised = to[1] === 0, from = [0, 1.4, 0]) =>
     page.evaluate(
-      ([target, floor]) => {
-        window.xrLook = { from: [0, 1.4, 0], to: target };
+      ([target, floor, from]) => {
+        window.xrLook = { from, to: target };
         window.xrSurface = floor ? target : null;
       },
-      [to, recognised],
+      [to, recognised, from],
     );
   const mark = async (page, to, next, recognised) => {
     await lookAt(page, to, recognised);
@@ -311,13 +311,14 @@ test.describe('measuring with the camera', () => {
     await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
   });
 
-  test('marks walls by the ceiling when furniture hides the floor edge', async ({ page }) => {
+  test('marks walls by the ceiling or by objects when the floor edge is hidden', async ({ page }) => {
+    await page.addInitScript(() => (window.xrOnlySurfaces = true));
     await open(page, '#open-room');
     const ceiling = page.locator('#room-edge').getByText('Ceiling');
     const floor = page.locator('#room-edge').getByText('Floor');
     await ceiling.click();
     await lookAt(page, [0, 2.5, -1.5]);
-    await expect(hint(page)).toContainText('First mark one wall by its floor edge');
+    await expect(hint(page)).toContainText('First mark one wall in another way');
     await floor.click();
     await mark(page, [-1, 0, -1.5], 'Wall 1: aim at another');
     await mark(page, [1.2, 0, -1.5], 'Wall 2: aim at the line');
@@ -332,8 +333,19 @@ test.describe('measuring with the camera', () => {
     await ceiling.click();
     await mark(page, [1, 2.5, 1.5], 'another spot');
     await mark(page, [-1, 2.5, 1.5], 'Wall 4');
-    await mark(page, [-2, 2.5, 1], 'another spot');
-    await mark(page, [-2, 2.5, -0.5], 'Wall 5');
+    // Nothing of the last wall is free but a picture and the back edge of a cupboard.
+    await page.locator('#room-edge').getByText('Picture').click();
+    // The phone recognises no surface at the picture, so it is aimed at from two places.
+    await mark(page, [-2, 1.6, 1], 'take a step to the side');
+    await lookAt(page, [-2, 1.2, 0.2], false, [0.4, 1.4, 0.8]);
+    await expect(hint(page)).toContainText('not look like the same spot');
+    await lookAt(page, [-2, 1.6, 1], false, [0.4, 1.4, 0.8]);
+    await expect(hint(page)).toContainText('same spot again');
+    await page.waitForTimeout(450);
+    await page.click('#aim-add');
+    await expect(hint(page)).toContainText('another spot touching the same wall');
+    // The top of the cupboard is a surface.
+    await mark(page, [-2, 0.8, -0.5], 'Wall 5', true);
     await page.click('#aim-finish');
     await expect(page.locator('#plan-area')).toHaveText('12.0 m²');
     await expect(page.locator('#plan-picture text')).toHaveText(['4.00 m', '3.00 m', '4.00 m', '3.00 m']);
