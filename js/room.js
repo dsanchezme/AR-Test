@@ -10,20 +10,29 @@ import {
   parallel,
   roomCorners,
   tooNear,
+  triangulate,
   wallsCross,
 } from './geometry.js';
+import { separation } from './math.js';
 import { createPointTool } from './points.js';
 import { drawLine } from './draw.js';
 import { $ } from './dom.js';
 import { t, say } from './i18n.js';
 
 const FEWEST_WALLS = 3;
+const STEP = 0.4; // metres to the side between two sights of one spot
+const SAME_SPOT = 0.04; // how far two sights may miss each other, as a part of the distance
+const SIGHT = 2; // metres in front of the phone, where the point that holds a line of sight is put
 const CORNER_HEIGHT = 2.4; // metres, only for drawing until the ceiling is known
 
-// A point's role is 'floor' or 'ceiling' for the edge of a wall that it is on, or 'object' for something that
-// touches the wall. One extra point, with the role 'height', is where a wall that is already marked meets the ceiling. It gives the ceiling's height.
+// A point's role says what it is on: 'floor' or 'ceiling' for the edge of a wall, 'object' for something that
+// touches the wall. Two kinds of extra points are not on a wall that is being marked:
+// - 'sight' holds a line of sight. An object where the phone recognises no surface is aimed at from two places.
+// - 'height' is where a wall that is already marked meets the ceiling. It gives the ceiling's height.
 const withRole = (points, role) => points.filter((point) => point.role === role).map((point) => point.position);
-const onWalls = (points) => points.filter((point) => point.role !== 'height');
+const onWalls = (points) => points.filter((point) => point.role !== 'height' && point.role !== 'sight');
+const openSight = (points) => (points.at(-1)?.role === 'sight' && edge() === 'object' ? points.at(-1) : null);
+const sightOf = ({ position, forward }) => ({ camera: position.map((v, i) => v - forward[i] * SIGHT), forward });
 const ceilingOf = (points) => withRole(points, 'height')[0]?.[1] ?? null;
 const wallsOf = (points) => {
   const marked = onWalls(points);
@@ -37,15 +46,30 @@ const edge = () => document.querySelector('input[name=edge]:checked').value;
 /** `finished` receives the corners of the room, as described in geometry.js. */
 export const createRoom = (finished) => (xr) => {
   document.querySelector('input[name=edge][value=floor]').checked = true;
+  let sightProblem = 'roomStep'; // why the second sight of an object cannot be used yet
+
+  const placeObject = ({ camera, forward, surface, surfaceLevel, detail }, points) => {
+    const first = openSight(points);
+    if (first) {
+      const { point, step, gap } = triangulate(sightOf(first), { camera, forward });
+      sightProblem = step < STEP ? 'roomStep' : 'roomSightMiss';
+      if (step < STEP || !point || gap > separation(camera, point).straight * SAME_SPOT) return null;
+      return { point, role: 'object', kind: 'aimSurface', slack: 3 };
+    }
+    const point = meetObject(camera, surface, surfaceLevel, detail, withRole(points, 'floor'));
+    if (point) return { point, role: 'object', kind: 'aimSurface' };
+    return { point: camera.map((v, i) => v + forward[i] * SIGHT), role: 'sight', forward, hidden: true };
+  };
 
   return createPointTool(xr, {
-    place({ camera, forward, floor, surface, surfaceLevel, detail }, points) {
+    place(look, points) {
+      const { camera, forward, floor } = look;
       let point;
       let role = edge();
       if (role === 'floor') {
         point = meetFloor(camera, forward, floor, withRole(points, 'floor'));
       } else if (role === 'object') {
-        point = meetObject(camera, surface, surfaceLevel, detail, withRole(points, 'floor'));
+        return placeObject(look, points);
       } else if (ceilingOf(points) !== null) {
         point = meetCeiling(camera, forward, ceilingOf(points));
       } else {
@@ -57,18 +81,19 @@ export const createRoom = (finished) => (xr) => {
     },
     missing(points) {
       if (edge() === 'floor') return 'wallNoFloor';
-      if (edge() === 'object') return 'roomNoObject';
+      if (edge() === 'object') return sightProblem;
       return wallsOf(points).length ? 'roomLookUp' : 'roomNeedsWall';
     },
     hint(points) {
       if (edge() === 'floor') return halfMarked(points) ? 'roomSecond' : 'roomFirst';
+      if (openSight(points)) return 'roomSightAgain';
       if (edge() === 'object') return halfMarked(points) ? 'roomObjectSecond' : 'roomObjectFirst';
       if (ceilingOf(points) === null) return 'roomHeight';
       return halfMarked(points) ? 'roomCeilingSecond' : 'roomCeilingFirst';
     },
     values: (points) => ({ number: wallsOf(points).length + 1 }),
     reject(point, points, { role }) {
-      if (role === 'height' || !halfMarked(points)) return null;
+      if (role === 'height' || role === 'sight' || !halfMarked(points)) return null;
       const start = onWalls(points).at(-1).position;
       if (tooNear(start, point)) return 'wallTooNear';
       const previous = wallsOf(points).at(-1);
@@ -91,7 +116,7 @@ export const createRoom = (finished) => (xr) => {
     },
     draw(ctx, view, points, target) {
       const walls = wallsOf(points);
-      const floor = Math.min(...points.map((point) => point.position[1])); // or the lowest point known
+      const floor = Math.min(...onWalls(points).map((point) => point.position[1])); // or the lowest point known
       const top = ceilingOf(points) ?? floor + CORNER_HEIGHT;
       walls.forEach(([a, b], i) => {
         drawLine(ctx, view, a, b, t('roomWall', { number: i + 1 }));
@@ -99,7 +124,13 @@ export const createRoom = (finished) => (xr) => {
         const [x, z] = corner(walls[i - 1], walls[i]);
         drawLine(ctx, view, [x, floor, z], [x, top, z]);
       });
-      if (halfMarked(points) && target && target.role !== 'height') {
+      const sight = openSight(points);
+      if (sight) {
+        const { camera, forward } = sightOf(sight);
+        const [near, far] = [0.5, 8].map((distance) => camera.map((v, i) => v + forward[i] * distance));
+        drawLine(ctx, view, near, far);
+      }
+      if (halfMarked(points) && ['floor', 'ceiling', 'object'].includes(target?.role)) {
         drawLine(ctx, view, onWalls(points).at(-1).position, target.point);
       }
     },

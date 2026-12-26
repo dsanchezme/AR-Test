@@ -11,6 +11,7 @@ import {
   roomCorners,
   signedArea,
   straighten,
+  triangulate,
   wallLengths,
   wallsCross,
 } from '../../js/geometry.js';
@@ -61,6 +62,21 @@ test('an object on a wall counts, but the floor seen behind the wall does not', 
   assert.deepEqual(meetObject(camera, picture, false, null, []), picture);
   assert.deepEqual(meetObject(camera, [0, 0.02, -6], true, [0, 1.2, -2], floor), [0, 1.2, -2]);
   assert.equal(meetObject(camera, null, false, null, floor), null);
+});
+
+test('a spot is found from two places', () => {
+  const toward = (camera, spot) => {
+    const way = spot.map((v, i) => v - camera[i]);
+    return { camera, forward: way.map((v) => v / Math.hypot(...way)) };
+  };
+  const spot = [0.3, 1.6, -2.5];
+  const first = toward([0, 1.4, 0], spot);
+  const found = triangulate(first, toward([0.6, 1.4, 0.1], spot));
+  close(found.point, spot);
+  assert.ok(found.gap < 1e-9 && found.step > 0.5 && found.step < 0.65);
+  assert.ok(triangulate(first, toward([0.6, 1.4, 0], [0.3, 2, -2.5])).gap > 0.1); // another spot
+  assert.equal(triangulate(first, toward([0.6, 1.4, 0], [2, 1.4, -1])).point, null); // the lines part
+  assert.equal(triangulate(first, { ...first, camera: [1, 1.4, 0] }).point, null); // parallel
 });
 
 test('walls meet in a corner that neither was marked at, in any marking direction', () => {

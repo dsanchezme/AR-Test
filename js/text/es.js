@@ -149,7 +149,9 @@ export default {
   roomObjectFirst: 'Pared {number}: apunta al borde de algo pegado a la pared, justo donde la toca, y pulsa +.',
   roomObjectSecond:
     'Pared {number}: apunta a otro punto pegado a la misma pared, lo más separado que puedas, y pulsa +.',
-  roomNoObject: 'Aún no reconoce ese punto. Muévete despacio de lado a lado o prueba otro borde con más detalle.',
+  roomStep: 'Ahora da un paso al lado, sin dejar de mirar el mismo punto.',
+  roomSightAgain: 'Apunta al mismo punto otra vez y pulsa +.',
+  roomSightMiss: 'No parece el mismo punto. Está sobre la línea amarilla.',
   roomLookUp: 'Apunta hacia arriba, al borde entre la pared y el techo.',
 
   planOpen: 'Ver el último plano',

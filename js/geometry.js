@@ -48,6 +48,24 @@ export function meetObject(camera, surface, level, detail, floorPoints) {
 }
 
 /**
+ * Finds a spot that was aimed at from two places. Each sight is `{ camera, forward }`. `step` is how far the second
+ * place is to the side of the first line of sight, and `gap` how closely the two lines pass each other, in metres.
+ * `point` is null if the lines do not meet in front of the phone.
+ */
+export function triangulate(first, second) {
+  const between = subtract(second.camera, first.camera);
+  const [a, b] = [first.forward, second.forward];
+  const [across, alongA, alongB] = [dot(a, b), dot(between, a), dot(between, b)];
+  const step = Math.sqrt(Math.max(0, dot(between, between) - alongA ** 2));
+  const spread = 1 - across ** 2;
+  if (spread < 1e-6) return { point: null, step, gap: Infinity };
+  const [s, u] = [(alongA - across * alongB) / spread, (across * alongA - alongB) / spread];
+  const [onFirst, onSecond] = [first.camera.map((v, i) => v + a[i] * s), second.camera.map((v, i) => v + b[i] * u)];
+  const point = s > 0 && u > 0 ? onFirst.map((v, i) => (v + onSecond[i]) / 2) : null;
+  return { point, step, gap: separation(onFirst, onSecond).straight };
+}
+
+/**
  * Where a line of sight meets the top of one of the marked walls, or null if that is not clearly above the phone.
  * Inside a room, the nearest wall is the one in view.
  */

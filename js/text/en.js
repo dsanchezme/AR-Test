@@ -145,7 +145,9 @@ export default {
   roomCeilingSecond: 'Wall {number}: aim at another spot on the ceiling line, as far away as you can, and tap +.',
   roomObjectFirst: 'Wall {number}: aim at the edge of something on the wall, right where it touches, and tap +.',
   roomObjectSecond: 'Wall {number}: aim at another spot touching the same wall, as far apart as you can, and tap +.',
-  roomNoObject: 'That spot is not recognised yet. Move slowly from side to side, or try an edge with more detail.',
+  roomStep: 'Now take a step to the side, still looking at the same spot.',
+  roomSightAgain: 'Aim at the same spot again and tap +.',
+  roomSightMiss: 'That does not look like the same spot. It is on the yellow line.',
   roomLookUp: 'Aim up, at the edge between the wall and the ceiling.',
 
   planOpen: 'See the last plan',

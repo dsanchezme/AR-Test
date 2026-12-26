@@ -19,7 +19,8 @@ const TOO_FAR = 4; // metres; small aiming mistakes become large ones beyond thi
  * Every point is attached to an anchor, which ARCore keeps on the same spot of the real world.
  *
  * `kind` says what makes this tool different from the others:
- * - `place(look, points)` gives the spot the camera is aimed at as `{ point, kind, role }`, or null. `role` is optional. `look` has the
+ * - `place(look, points)` gives the spot the camera is aimed at as `{ point, kind }`, or null. Anything else in it is kept on
+ *   the new point. `slack` allows more spread than usual, and `hidden` leaves the point out of the picture. Optional. `look` has the
  *   `camera` position, its `forward` direction, and the nearest recognised `surface`, `floor` and `detail`.
  *   `surfaceLevel` says whether that surface is level.
  * - `hint(points)` is the text key of the instruction, and `missing(points)` the one for when there is no spot.
@@ -54,8 +55,21 @@ export function createPointTool(xr, kind) {
 
   const connect = async () => {
     const space = await xr.requestReferenceSpace('viewer');
-    const source = (type) => xr.requestHitTestSource({ space, entityTypes: [type] }).catch(() => null);
-    [planes, features] = await Promise.all([source('plane'), source('point')]);
+    // Chrome only finds flat surfaces unless an experimental flag is on, and it ignores `entityTypes` without saying so.
+    // It reads the option only if it supports it, so this getter tells which case it is.
+    let choosesTypes = false;
+    const source = (type) => {
+      const options = {
+        space,
+        get entityTypes() {
+          choosesTypes = true;
+          return [type];
+        },
+      };
+      return xr.requestHitTestSource(options).catch(() => null);
+    };
+    planes = await source('plane');
+    if (choosesTypes) features = await source('point');
   };
 
   const watchMovement = (camera) => {
@@ -90,9 +104,10 @@ export function createPointTool(xr, kind) {
     const time = now();
     samples = [...samples.filter((sample) => time - sample.time < WINDOW), { time, point: spot.point }];
     const range = separation(look.camera, spot.point).straight;
+    const { slack = 1 } = spot;
     const steady = steadyPoint(
       samples.map((sample) => sample.point),
-      range,
+      range * slack,
     );
     target = { ...spot, range, steady };
   };
@@ -103,7 +118,7 @@ export function createPointTool(xr, kind) {
       warn(problem);
       return;
     }
-    const point = { position, anchor: null, kind: target.kind, role: target.role, range: target.range };
+    const point = { ...target, position, anchor: null };
     kind.added?.(point, points);
     change([...points, point]);
     navigator.vibrate?.(60);
@@ -208,7 +223,7 @@ export function createPointTool(xr, kind) {
     },
     draw(ctx, view) {
       kind.draw(ctx, view, points, target);
-      for (const { position } of points) drawPoint(ctx, view.point(position));
+      for (const { position, hidden } of points) if (!hidden) drawPoint(ctx, view.point(position));
       drawCircle(ctx, view.centre, target);
     },
     /** Points without an anchor no longer line up after a tracking restart. */
